@@ -143,7 +143,7 @@ input:focus{border-color:var(--muted)}
   flex-direction:column;
   align-items:center;
   justify-content:space-between;
-  padding:86px 0 28px;
+  padding:78px 0 22px;
   overflow:hidden;
   isolation:isolate;
   background:var(--paper);
@@ -238,7 +238,7 @@ input:focus{border-color:var(--muted)}
 /* 3D 轮盘舞台容器（液态玻璃圆环覆盖于其上以透视折射内部设备） */
 .gear-stage-wrap{
   position:relative;z-index:3;width:100%;flex:1;
-  min-height:clamp(330px,49svh,530px);
+  min-height:clamp(360px,55svh,580px);
   display:flex;align-items:center;justify-content:center;
 }
 .gear-stage{
@@ -251,7 +251,7 @@ input:focus{border-color:var(--muted)}
 #gear.is-offscreen .gear-dial{backdrop-filter:none;-webkit-backdrop-filter:none}
 .gear-slide{
   position:absolute;top:50%;left:50%;margin:0;
-  width:clamp(270px,34vw,460px);aspect-ratio:1/1;
+  width:min(45vw,59svh,580px);aspect-ratio:1/1;
   transform-style:preserve-3d;will-change:transform,opacity;
   display:grid;place-items:center;cursor:pointer;
 }
@@ -268,7 +268,7 @@ input:focus{border-color:var(--muted)}
 
 /* 镜面地板倒影 */
 .gear-reflect{
-  position:absolute;left:50%;bottom:-20%;width:92%;height:48%;
+  position:absolute;left:50%;bottom:-14%;width:88%;height:40%;
   transform:translateX(-50%) scaleY(-1);
   object-fit:contain;pointer-events:none;z-index:1;
   opacity:0;transition:opacity .4s ease;
@@ -276,8 +276,8 @@ input:focus{border-color:var(--muted)}
   -webkit-mask-image:linear-gradient(to top,rgba(0,0,0,.32) 0%,rgba(0,0,0,.08) 42%,transparent 82%);
   mask-image:linear-gradient(to top,rgba(0,0,0,.32) 0%,rgba(0,0,0,.08) 42%,transparent 82%);
 }
-.gear-slide.is-active .gear-reflect{opacity:.85}
-[data-mode=light] .gear-slide.is-active .gear-reflect{opacity:.45}
+.gear-slide.is-active .gear-reflect{opacity:.62}
+[data-mode=light] .gear-slide.is-active .gear-reflect{opacity:.30}
 
 /* 全景阵列模式（GSAP Flip 形态转换） */
 .showroom.is-grid{min-height:100svh;justify-content:flex-start;padding-bottom:72px}
@@ -332,23 +332,23 @@ input:focus{border-color:var(--muted)}
 
 /* 居中产品名 */
 .gear-caption{
-  position:relative;z-index:5;text-align:center;padding:0 24px;min-height:70px;
-  display:grid;align-content:start;justify-items:center;gap:4px;margin-top:8px;
+  position:relative;z-index:6;text-align:center;padding:0 24px;min-height:58px;
+  display:grid;align-content:start;justify-items:center;gap:4px;margin-top:2px;
 }
 .gear-caption h1{font-size:clamp(24px,2.7vw,34px);font-weight:600;line-height:1.25;letter-spacing:-.01em}
 .gear-caption p{font-size:13.5px;color:var(--muted);line-height:1.45}
 
 /* macOS Dock 放大式缩略条 */
-.gear-dock-wrap{position:relative;z-index:5;width:100%;margin-top:16px;display:flex;justify-content:center;padding:0 20px}
+.gear-dock-wrap{position:relative;z-index:5;width:100%;margin-top:10px;display:flex;justify-content:center;padding:0 20px}
 .gear-dock{
   display:flex;align-items:flex-end;gap:6px;max-width:min(960px,100%);
-  overflow-x:auto;padding:24px 18px 12px;scrollbar-width:none;
+  overflow-x:auto;padding:20px 18px 10px;scrollbar-width:none;
   -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 4%,#000 96%,transparent 100%);
   mask-image:linear-gradient(90deg,transparent 0%,#000 4%,#000 96%,transparent 100%);
 }
 .gear-dock::-webkit-scrollbar{display:none}
 .dock-item{
-  position:relative;width:48px;height:48px;flex:none;border-radius:12px;
+  position:relative;width:44px;height:44px;flex:none;border-radius:11px;
   display:grid;place-items:center;padding:4px;opacity:.42;transform-origin:bottom center;
   transition:opacity .22s,background .22s;will-change:transform;
 }
@@ -390,14 +390,14 @@ h2 i{
 .works .sec-head{position:relative;z-index:3;margin-bottom:24px}
 .film-stage{
   position:relative;z-index:3;width:100vw;left:50%;margin-left:-50vw;
-  height:clamp(270px,44svh,460px);overflow:hidden;
+  height:clamp(300px,48svh,500px);overflow:hidden;
   cursor:grab;user-select:none;-webkit-user-select:none;touch-action:pan-y;
 }
 .film-stage.is-dragging{cursor:grabbing}
 .film-track{position:relative;width:100%;height:100%}
 .film-card{
   position:absolute;top:50%;left:50%;
-  width:clamp(300px,46vw,660px);aspect-ratio:16/9;
+  width:clamp(320px,50vw,700px);aspect-ratio:16/9;
   overflow:hidden;background:var(--soft);transform-origin:center center;
   will-change:transform,clip-path,opacity;border:0;
   clip-path:inset(0% 0% 0% 0% round 16px);
@@ -607,9 +607,9 @@ h2 i{
 .lut-cube-tag svg{width:10px;height:10px;transition:transform .22s}
 .lut-cube-tag:hover svg{transform:translate(1.5px,-1.5px)}
 
-/* 页脚（沿用首页比例 + 上滑返回首页提示与光幕转场） */
+/* 页脚（沿用首页比例 + 底部独立上滑返回首页提示与流云转场） */
 footer{position:relative;padding:36px 0 56px;gap:24px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
-.luts footer{padding:18px 0 calc(34px + env(safe-area-inset-bottom,0px))}
+.luts footer{padding:16px 0 14px}
 .foot-brand{margin-right:auto;color:var(--ink);font-weight:500}
 #back-home{position:relative}
 #back-home::after{
@@ -618,30 +618,29 @@ footer{position:relative;padding:36px 0 56px;gap:24px;border-top:1px solid var(-
   opacity:var(--hint,0);transition:opacity .18s ease;
 }
 .home-cue{
-  position:absolute;inset:auto 0 10px;display:flex;justify-content:center;align-items:center;gap:4px;
-  font-size:11.5px;letter-spacing:.06em;color:var(--muted);opacity:.72;pointer-events:none;
+  width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  padding:8px 16px calc(18px + env(safe-area-inset-bottom,0px));
+  font-size:11.5px;letter-spacing:.06em;color:var(--muted);opacity:.78;
+  transition:opacity .22s,color .22s,transform .22s;
 }
+.home-cue:hover{opacity:1;color:var(--ink)}
 @media(prefers-reduced-motion:no-preference){
-  .home-cue svg{animation:home-cue-float 2.4s ease-in-out infinite}
-  @keyframes home-cue-float{0%,100%{transform:translateY(-1px)}50%{transform:translateY(2px)}}
+  .home-cue svg{animation:home-cue-float 2.2s ease-in-out infinite}
+  @keyframes home-cue-float{0%,100%{transform:translateY(2.5px)}50%{transform:translateY(-2.5px)}}
 }
 
-/* 简洁方向光幕转场（进入主站 / 从主站到达） */
+/* Canvas 流云与色桥转场（进入主站 / 从主站到达） */
 #page-veil{
   position:fixed;inset:0;z-index:999;pointer-events:none;
-  background:var(--paper);
-  clip-path:inset(100% 0 0 0);
-  transition:clip-path .44s cubic-bezier(.22,1,.36,1);
+  visibility:hidden;opacity:0;
 }
-#page-veil::before{
-  content:"";position:absolute;left:0;right:0;top:0;height:2px;
-  background:linear-gradient(90deg,transparent 8%,var(--aqua),#fff 50%,var(--blue),transparent 92%);
-  box-shadow:0 0 14px color-mix(in srgb,var(--blue) 55%,transparent);
-}
-#page-veil.is-enter{clip-path:inset(0 0 0 0)}
-#page-veil.is-arrive{clip-path:inset(0 0 0 0);transition:none}
-#page-veil.is-arrive.is-out{clip-path:inset(0 0 100% 0);transition:clip-path .46s cubic-bezier(.22,1,.36,1)}
-main.is-leaving{transform:translateY(-24px) scale(.985);opacity:.6;transition:transform .44s cubic-bezier(.22,1,.36,1),opacity .36s ease}
+#page-veil.is-active{visibility:visible;opacity:1}
+#page-veil canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+html.from-home #page-veil{visibility:visible;opacity:1;background:#050608}
+html.from-home #page-veil.is-clearing{background:transparent}
+main.is-entering{opacity:0;transform:scale(.978)}
+main.is-entering.is-in{opacity:1;transform:none;transition:opacity .52s cubic-bezier(.22,1,.36,1),transform .58s cubic-bezier(.22,1,.36,1)}
+main.is-leaving{opacity:.72;transform:translateY(-14px) scale(.985);transition:transform .56s cubic-bezier(.22,1,.36,1),opacity .45s ease}
 
 @media(min-width:701px){
   .showroom:not(.is-grid),.works,.luts{height:100svh}
@@ -650,18 +649,19 @@ main.is-leaving{transform:translateY(-24px) scale(.985);opacity:.6;transition:tr
   .showroom.is-grid .gear-track{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 }
 @media(max-width:700px){
+  html{scroll-snap-type:y proximity}
   nav{gap:8px}
   nav a:not(:first-child){display:none}
   nav a:first-child{font-size:27px;margin-right:0}
   nav button,#close{width:36px;height:36px}
   .nav-blur{inset:0 0 -10px 0}
-  .showroom{padding:72px 0 18px}
+  .showroom{padding:68px 0 16px}
   .gear-dial{width:204px;height:38px}
   .gear-dial-lens{width:64px;height:30px}
   .gear-tab{width:64px;height:30px;margin:-15px 0 0 -32px;font-size:13px}
   .view-toggle{width:38px;height:38px}
-  .gear-stage-wrap{min-height:clamp(320px,50svh,430px)}
-  .gear-slide{width:min(76vw,310px)}
+  .gear-stage-wrap{min-height:clamp(340px,54svh,460px)}
+  .gear-slide{width:min(92vw,48svh,390px)}
   .gear-caption{min-height:56px;margin-top:2px}
   .gear-dock-wrap{margin-top:8px}
   .showroom.is-grid .gear-track{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -669,18 +669,23 @@ main.is-leaving{transform:translateY(-24px) scale(.985);opacity:.6;transition:tr
   .stage-arrow{width:36px;height:36px}
   .stage-arrow.is-prev{left:10px}
   .stage-arrow.is-next{right:10px}
-  .dock-item{width:42px;height:42px}
+  .dock-item{width:38px;height:38px}
   .works{min-height:100svh;padding:78px 0 28px}
-  .film-stage{height:clamp(210px,34svh,290px)}
-  .film-card{width:clamp(272px,78vw,350px);top:50%}
-  .luts{min-height:100svh;height:auto;padding:78px 0 0}
-  .lut-gallery{grid-template-columns:1fr;gap:22px}
-  .lut-prism-stage{aspect-ratio:1/0.82;border-radius:20px}
+  .film-stage{height:clamp(230px,38svh,310px)}
+  .film-card{width:clamp(284px,82vw,360px);top:50%}
+  .luts{min-height:100svh;height:auto;padding:70px 0 0}
+  .luts-main{padding:4px 0 12px}
+  .luts .sec-head{margin-bottom:16px}
+  .lut-gallery{grid-template-columns:1fr;gap:16px}
+  .lut-prism-stage{aspect-ratio:16/10;border-radius:18px}
+  .lut-prism-name{top:12px;left:16px;bottom:auto;font-size:12.5px}
   .lut-lens{display:none}
-  .lut-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-  .lut-card{min-height:76px;padding:14px 14px 12px;border-radius:15px}
+  .lut-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  .lut-card{min-height:66px;padding:12px 13px 10px;border-radius:15px}
   .lut-card-name{font-size:14px}
   .lut-cube-tag{top:9px;right:9px;font-size:10px;padding:1px 6px}
+  .luts footer{padding:14px 0 10px}
+  .home-cue{padding:10px 16px calc(22px + env(safe-area-inset-bottom,0px))}
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{transition:none!important;animation:none!important}

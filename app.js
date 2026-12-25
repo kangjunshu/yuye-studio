@@ -335,7 +335,7 @@
       const isMob = w < 700;
       const cx = stageCX + (finePointer && !isMob ? (ax - 0.5) * w * 0.015 : 0);
       const cy = stageCY + (finePointer && !isMob ? (ay - 0.5) * h * 0.012 : 0);
-      const baseRad = isMob ? Math.min(w * 0.43, h * 0.23) : Math.min(w, h) * 0.31;
+      const baseRad = isMob ? Math.min(w * 0.46, h * 0.255) : Math.min(w, h) * 0.345;
       const rad = baseRad * (1 + 0.012 * Math.sin(t * 0.9) + Math.min(0.05, spinEnergy * 0.04));
 
       ctx.clearRect(0, 0, w, h);
@@ -410,7 +410,7 @@
   }
 
   function measureGear() {
-    gStepX = innerWidth < 700 ? Math.max(205, innerWidth * 0.56) : Math.min(390, innerWidth * 0.27);
+    gStepX = innerWidth < 700 ? Math.max(225, innerWidth * 0.62) : Math.min(440, innerWidth * 0.305);
     gDirty = true;
   }
   measureGear();
@@ -470,9 +470,9 @@
       const absD = Math.abs(d);
       if (absD > 2.45) { el.style.visibility = "hidden"; continue; }
       el.style.visibility = "visible";
-      const focus = Math.exp(-(absD * absD) * 1.18);
+      const focus = Math.exp(-(absD * absD) * 1.55);
       const tx = d * gStepX;
-      const tz = -absD * (innerWidth < 700 ? 140 : 210);
+      const tz = -absD * (innerWidth < 700 ? 155 : 230);
       let ry = -gsap.utils.clamp(-2, 2, d) * 24;
       let rx = 0;
       const isCenter = i === idx;
@@ -480,11 +480,12 @@
         ry += pointerNX * 20;
         rx += -pointerNY * 13;
       }
-      const scale = 0.56 + 0.44 * focus;
-      const op = gsap.utils.clamp(0, 1, 0.08 + 0.92 * Math.pow(focus, 1.35));
-      const bright = 0.56 + 0.44 * focus;
+      const heroScale = innerWidth < 700 ? 1.05 : 1.08;
+      const scale = 0.42 + (heroScale - 0.42) * focus;
+      const op = gsap.utils.clamp(0, 1, 0.06 + 0.94 * Math.pow(focus, 0.82));
+      const bright = 0.44 + 0.56 * focus;
       const useBlur = !reduce && finePointer && innerWidth >= 760;
-      const blur = !useBlur || absD < 0.16 ? 0 : Math.min(4.2, (1 - focus) * 4.5);
+      const blur = !useBlur || absD < 0.14 ? 0 : Math.min(4.8, (1 - focus) * 4.5);
       el.classList.toggle("is-active", isCenter);
       el.style.transform = `translate3d(calc(-50% + ${tx.toFixed(1)}px), -50%, ${tz.toFixed(1)}px) rotateY(${ry.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
       el.style.opacity = op.toFixed(3);
@@ -965,10 +966,10 @@
       const tx = sgn * (Math.min(absD, 1) * firstStep + Math.max(0, absD - 1) * outerStep);
       const focus = Math.exp(-(absD * absD) * 2.15);
       const insetX = (1 - focus) * maxInsetX;
-      const insetY = (1 - focus) * 5.5;
+      const insetY = (1 - focus) * 9.5;
       const rad = 12 + 4 * focus;
-      const sc = 0.9 + 0.1 * focus;
-      const op = gsap.utils.clamp(0, 1, 0.45 + 0.55 * focus);
+      const sc = 0.82 + 0.18 * focus;
+      const op = gsap.utils.clamp(0, 1, 0.36 + 0.64 * focus);
 
       c.style.clipPath = `inset(${insetY.toFixed(2)}% ${insetX.toFixed(2)}% ${insetY.toFixed(2)}% ${insetX.toFixed(2)}% round ${rad.toFixed(1)}px)`;
       const isCenter = i === activeIdx && absD < 0.35;
@@ -1259,30 +1260,267 @@
 
   applyLut(DATA.luts[0], true);
 
-  // === 6. 滑至底部继续上滑返回 YUYE 首页 + 简洁方向光幕转场 ===
+  // === 6. 滑至底部继续上滑返回 YUYE 首页 + Canvas 流云与色桥转场 ===
   const veil = $("#page-veil");
+  const veilCanvas = $("#veil-canvas");
+  const veilCtx = veilCanvas ? veilCanvas.getContext("2d") : null;
   const mainEl = $("main");
   const backHome = $("#back-home");
+  const homeCue = $("#home-cue");
   const lutsSection = $("#luts");
-  const HOME_URL = "https://kangjs.cc/#portfolio";
+  const HOME_BASE = "https://kangjs.cc/";
   let leavingHome = false;
+  let veilRAF = 0;
 
-  if (veil && location.search.includes("from=home")) {
-    veil.classList.add("is-arrive");
-    requestAnimationFrame(() => requestAnimationFrame(() => veil.classList.add("is-out")));
-    setTimeout(() => veil.classList.remove("is-arrive", "is-out"), 520);
+  const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+  const smoothstep = (v) => { const t = clamp01(v); return t * t * (3 - 2 * t); };
+  const easeOutCubic = (v) => 1 - Math.pow(1 - clamp01(v), 3);
+  const easeInOutCubic = (v) => {
+    const t = clamp01(v);
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  };
+  const mixRGB = (a, b, t) => [
+    Math.round(a[0] + (b[0] - a[0]) * t),
+    Math.round(a[1] + (b[1] - a[1]) * t),
+    Math.round(a[2] + (b[2] - a[2]) * t)
+  ];
+
+  function bridgeColor(src, dst, t) {
+    const u = smoothstep(t);
+    const srcDark = (src[0] + src[1] + src[2]) < 360;
+    const dstDark = (dst[0] + dst[1] + dst[2]) < 360;
+    if (srcDark && !dstDark) {
+      // 黑转白：经过冷暮蓝 → 浅雾蓝
+      if (u < 0.36) return mixRGB(src, [22, 36, 58], u / 0.36);
+      if (u < 0.72) return mixRGB([22, 36, 58], [205, 224, 245], (u - 0.36) / 0.36);
+      return mixRGB([205, 224, 245], dst, (u - 0.72) / 0.28);
+    }
+    if (!srcDark && dstDark) {
+      // 白转黑：经过浅雾蓝 → 深暮蓝
+      if (u < 0.32) return mixRGB(src, [205, 224, 245], u / 0.32);
+      if (u < 0.70) return mixRGB([205, 224, 245], [27, 41, 61], (u - 0.32) / 0.38);
+      return mixRGB([27, 41, 61], dst, (u - 0.70) / 0.30);
+    }
+    if (srcDark && dstDark) {
+      // 黑转黑：经过深海暗蓝微光过渡
+      if (u < 0.5) return mixRGB(src, [13, 19, 29], u / 0.5);
+      return mixRGB([13, 19, 29], dst, (u - 0.5) / 0.5);
+    }
+    return mixRGB(src, dst, u);
+  }
+
+  function sizeVeil() {
+    if (!veilCanvas || !veilCtx) return { w: 0, h: 0 };
+    const dpr = Math.min(devicePixelRatio || 1, 1.5);
+    const w = innerWidth;
+    const h = innerHeight;
+    const tw = Math.round(w * dpr);
+    const th = Math.round(h * dpr);
+    if (veilCanvas.width !== tw || veilCanvas.height !== th) {
+      veilCanvas.width = tw;
+      veilCanvas.height = th;
+    }
+    veilCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { w, h };
+  }
+
+  function clearVeil() {
+    if (veilRAF) { cancelAnimationFrame(veilRAF); veilRAF = 0; }
+    if (veilCtx && veilCanvas) {
+      veilCtx.setTransform(1, 0, 0, 1, 0, 0);
+      veilCtx.clearRect(0, 0, veilCanvas.width, veilCanvas.height);
+    }
+  }
+
+  function drawBottomLine(ctx, w, y, halfW, alpha, ripple, phase, lightTone) {
+    if (alpha <= 0.005 || halfW <= 2) return;
+    const cx = w * 0.5;
+    const segs = 32;
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    const grad = ctx.createLinearGradient(cx - halfW, y, cx + halfW, y);
+    if (lightTone > 0.5) {
+      grad.addColorStop(0, `rgba(56,152,255,0)`);
+      grad.addColorStop(0.24, `rgba(46,163,214,${(alpha * 0.72).toFixed(3)})`);
+      grad.addColorStop(0.5, `rgba(17,74,148,${(alpha * 0.92).toFixed(3)})`);
+      grad.addColorStop(0.76, `rgba(56,152,255,${(alpha * 0.72).toFixed(3)})`);
+      grad.addColorStop(1, `rgba(56,152,255,0)`);
+    } else {
+      grad.addColorStop(0, `rgba(56,189,248,0)`);
+      grad.addColorStop(0.22, `rgba(56,189,248,${(alpha * 0.78).toFixed(3)})`);
+      grad.addColorStop(0.5, `rgba(244,250,255,${(alpha * 0.98).toFixed(3)})`);
+      grad.addColorStop(0.78, `rgba(59,130,246,${(alpha * 0.82).toFixed(3)})`);
+      grad.addColorStop(1, `rgba(59,130,246,0)`);
+    }
+
+    const trace = () => {
+      ctx.beginPath();
+      for (let i = 0; i <= segs; i++) {
+        const t = i / segs;
+        const x = cx - halfW + t * halfW * 2;
+        const env = Math.sin(t * Math.PI);
+        const dy = ripple > 0.001
+          ? Math.sin(t * Math.PI * 2.6 - phase * 4.2) * ripple * env
+          : 0;
+        if (i === 0) ctx.moveTo(x, y + dy);
+        else ctx.lineTo(x, y + dy);
+      }
+    };
+
+    // 柔光外晕
+    trace();
+    ctx.strokeStyle = grad;
+    ctx.lineWidth = lightTone > 0.5 ? 7 : 9;
+    ctx.globalAlpha = 0.24;
+    ctx.stroke();
+
+    // 主丝线
+    trace();
+    ctx.lineWidth = 2.0;
+    ctx.globalAlpha = 1;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawFlowCloud(ctx, w, h, cx, cy, scale, alpha, phase, lightTone) {
+    if (alpha <= 0.004) return;
+    const base = Math.min(w, h) * (w < 700 ? 0.26 : 0.19) * scale;
+    const isLight = lightTone > 0.5;
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // 5 团柔和漂移的体积雾云
+    const puffs = [
+      { ox: -0.52, oy: 0.05, rx: 0.92, ry: 0.44, sp: 0.85, ph: 0.2, c: isLight ? [125, 198, 250] : [56, 189, 248], a: isLight ? 0.26 : 0.22 },
+      { ox: 0.48, oy: -0.06, rx: 0.88, ry: 0.42, sp: 0.72, ph: 1.7, c: isLight ? [146, 184, 248] : [59, 130, 246], a: isLight ? 0.24 : 0.20 },
+      { ox: -0.10, oy: -0.14, rx: 0.78, ry: 0.40, sp: 0.95, ph: 3.1, c: isLight ? [186, 224, 255] : [165, 180, 252], a: isLight ? 0.26 : 0.16 },
+      { ox: 0.16, oy: 0.14, rx: 0.82, ry: 0.36, sp: 0.68, ph: 4.3, c: isLight ? [255, 255, 255] : [224, 242, 254], a: isLight ? 0.42 : 0.18 },
+      { ox: 0.0, oy: 0.0, rx: 0.62, ry: 0.32, sp: 1.1, ph: 2.4, c: isLight ? [255, 255, 255] : [248, 252, 255], a: isLight ? 0.50 : 0.24 }
+    ];
+    for (const p of puffs) {
+      const px = (p.ox + Math.sin(phase * p.sp + p.ph) * 0.14) * base;
+      const py = (p.oy + Math.cos(phase * p.sp * 0.8 + p.ph) * 0.08) * base;
+      const rx = p.rx * base;
+      const ry = p.ry * base;
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.scale(rx, ry);
+      const rg = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+      rg.addColorStop(0, `rgba(${p.c[0]},${p.c[1]},${p.c[2]},${(alpha * p.a).toFixed(3)})`);
+      rg.addColorStop(0.55, `rgba(${p.c[0]},${p.c[1]},${p.c[2]},${(alpha * p.a * 0.42).toFixed(3)})`);
+      rg.addColorStop(1, `rgba(${p.c[0]},${p.c[1]},${p.c[2]},0)`);
+      ctx.fillStyle = rg;
+      ctx.fillRect(-1, -1, 2, 2);
+      ctx.restore();
+    }
+
+    // 3 道流动的丝绸流云曲线
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    const ribbons = [
+      { span: 1.18, amp: 0.15, freq: 2.5, oy: -0.06, w: 2.6, glow: 12, sp: 1.8, ph: 0.0, col: isLight ? [56, 152, 255] : [56, 189, 248], a: 0.82 },
+      { span: 1.02, amp: 0.13, freq: 2.9, oy: 0.05, w: 2.0, glow: 10, sp: 1.5, ph: 2.1, col: isLight ? [37, 99, 235] : [224, 242, 254], a: 0.72 },
+      { span: 0.88, amp: 0.11, freq: 3.3, oy: 0.0, w: 1.5, glow: 8, sp: 2.2, ph: 4.0, col: isLight ? [129, 140, 248] : [165, 180, 252], a: 0.62 }
+    ];
+    for (const r of ribbons) {
+      const half = base * r.span * 0.82;
+      const g = ctx.createLinearGradient(-half, 0, half, 0);
+      g.addColorStop(0, `rgba(${r.col[0]},${r.col[1]},${r.col[2]},0)`);
+      g.addColorStop(0.28, `rgba(${r.col[0]},${r.col[1]},${r.col[2]},${(alpha * r.a * 0.7).toFixed(3)})`);
+      g.addColorStop(0.5, `rgba(${isLight ? 255 : 248},${isLight ? 255 : 252},255,${(alpha * (isLight ? 0.92 : 0.95)).toFixed(3)})`);
+      g.addColorStop(0.72, `rgba(${r.col[0]},${r.col[1]},${r.col[2]},${(alpha * r.a * 0.7).toFixed(3)})`);
+      g.addColorStop(1, `rgba(${r.col[0]},${r.col[1]},${r.col[2]},0)`);
+
+      const traceRibbon = () => {
+        ctx.beginPath();
+        const segs = 36;
+        for (let i = 0; i <= segs; i++) {
+          const t = i / segs;
+          const x = -half + t * half * 2;
+          const env = Math.sin(t * Math.PI);
+          const y = (r.oy + Math.sin(t * Math.PI * r.freq - phase * r.sp + r.ph) * r.amp + Math.cos(t * Math.PI * 1.4 + phase * 1.1) * 0.04) * base * (0.45 + 0.55 * env);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+      };
+
+      traceRibbon();
+      ctx.strokeStyle = g;
+      ctx.lineWidth = r.glow;
+      ctx.globalAlpha = 0.16;
+      ctx.stroke();
+
+      traceRibbon();
+      ctx.lineWidth = r.w;
+      ctx.globalAlpha = 1;
+      ctx.stroke();
+    }
+
+    ctx.restore();
+  }
+
+  // 从主站到达时执行无缝色桥 + 流云散开
+  if (root.classList.contains("from-home") && veil && veilCanvas && veilCtx) {
     try {
       const u = new URL(location.href);
       u.searchParams.delete("from");
+      u.searchParams.delete("homeMode");
       history.replaceState(null, "", u.pathname + u.search + u.hash);
     } catch {}
+    if (reduce) {
+      root.classList.remove("from-home");
+      veil.classList.remove("is-active", "is-clearing");
+    } else {
+      const dstDark = isDark();
+      const dstRGB = dstDark ? [5, 6, 8] : [255, 255, 255];
+      const srcRGB = [5, 6, 8];
+      mainEl?.classList.add("is-entering");
+      veil.classList.add("is-active", "is-clearing");
+      const dur = 540;
+      const t0 = performance.now();
+      let revealed = false;
+      const stepArrive = (now) => {
+        const u = clamp01((now - t0) / dur);
+        const { w, h } = sizeVeil();
+        const rgb = dstDark ? srcRGB : bridgeColor(srcRGB, dstRGB, Math.min(1, u * 1.15));
+        const bgAlpha = 1 - smoothstep(Math.max(0, (u - 0.12) / 0.88));
+        veilCtx.clearRect(0, 0, w, h);
+        if (bgAlpha > 0.004) {
+          veilCtx.fillStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${bgAlpha.toFixed(3)})`;
+          veilCtx.fillRect(0, 0, w, h);
+        }
+        const lightTone = (rgb[0] + rgb[1] + rgb[2]) / 765;
+        const cloudA = (1 - smoothstep(u)) * 0.85;
+        drawFlowCloud(veilCtx, w, h, w * 0.5, h * 0.5 - u * 16, 1 + u * 0.28, cloudA, u * 2.4, lightTone);
+        if (!revealed && u >= 0.18) {
+          revealed = true;
+          mainEl?.classList.add("is-in");
+        }
+        if (u < 1) {
+          veilRAF = requestAnimationFrame(stepArrive);
+        } else {
+          clearVeil();
+          root.classList.remove("from-home");
+          veil.classList.remove("is-active", "is-clearing");
+          mainEl?.classList.remove("is-entering", "is-in");
+        }
+      };
+      veilRAF = requestAnimationFrame(stepArrive);
+    }
   }
 
-  addEventListener("pageshow", () => {
+  addEventListener("pageshow", (e) => {
     leavingHome = false;
-    veil?.classList.remove("is-enter", "is-arrive", "is-out");
     mainEl?.classList.remove("is-leaving");
     setPullUI(0);
+    if (e.persisted) {
+      clearVeil();
+      root.classList.remove("from-home");
+      veil?.classList.remove("is-active", "is-clearing");
+      mainEl?.classList.remove("is-entering", "is-in");
+    }
   });
 
   function setPullUI(ratio) {
@@ -1291,33 +1529,110 @@
       backHome.style.setProperty("--pull", r.toFixed(3));
       backHome.style.setProperty("--hint", r > 0.02 ? "1" : "0");
     }
+    if (homeCue && !leavingHome) {
+      homeCue.style.transform = r > 0.01 ? `translateY(${(-r * 8).toFixed(1)}px)` : "";
+      homeCue.style.opacity = r > 0.01 ? String(Math.min(1, 0.78 + r * 0.22)) : "";
+    }
     if (lutsSection && !reduce && !leavingHome) {
-      lutsSection.style.transform = r > 0.01 ? `translateY(${(-r * 22).toFixed(1)}px)` : "";
+      lutsSection.style.transform = r > 0.01 ? `translateY(${(-r * 16).toFixed(1)}px)` : "";
+    }
+    if (!leavingHome && veil && veilCanvas && veilCtx && !root.classList.contains("from-home")) {
+      if (r > 0.005) {
+        veil.classList.add("is-active");
+        const { w, h } = sizeVeil();
+        veilCtx.clearRect(0, 0, w, h);
+        const halfW = w * (0.14 + r * 0.24);
+        const y = h - 10 - r * 18;
+        drawBottomLine(veilCtx, w, y, halfW, Math.min(1, r * 1.15), r * 2.5, r * 2.2, isDark() ? 0 : 1);
+      } else {
+        clearVeil();
+        veil.classList.remove("is-active");
+      }
     }
   }
 
-  function leaveToHome(url = HOME_URL) {
+  function getTargetHomeMode() {
+    try {
+      const saved = sessionStorage.yuyeHomeMode;
+      if (saved === "light" || saved === "dark") return saved;
+    } catch {}
+    return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+
+  function leaveToHome() {
     if (leavingHome) return;
     leavingHome = true;
-    setPullUI(1);
-    if (reduce || !veil) { location.assign(url); return; }
-    veil.classList.remove("is-arrive", "is-out");
-    veil.classList.add("is-enter");
+    const targetHomeMode = getTargetHomeMode();
+    const targetUrl = `${HOME_BASE}?from=studio&homeMode=${targetHomeMode}#portfolio`;
+    if (reduce || !veil || !veilCanvas || !veilCtx) { location.assign(targetUrl); return; }
+
+    clearVeil();
+    const srcRGB = isDark() ? [5, 6, 8] : [255, 255, 255];
+    const dstRGB = targetHomeMode === "dark" ? [20, 22, 25] : [255, 255, 255];
+    veil.classList.add("is-active");
     mainEl?.classList.add("is-leaving");
-    setTimeout(() => location.assign(url), 430);
+
+    const dur = 820;
+    const t0 = performance.now();
+    const stepLeave = (now) => {
+      const u = clamp01((now - t0) / dur);
+      const { w, h } = sizeVeil();
+      const rgb = bridgeColor(srcRGB, dstRGB, Math.min(1, u / 0.86));
+      const bgAlpha = smoothstep(u / 0.54);
+      veilCtx.clearRect(0, 0, w, h);
+      if (bgAlpha > 0.004) {
+        veilCtx.fillStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${bgAlpha.toFixed(3)})`;
+        veilCtx.fillRect(0, 0, w, h);
+      }
+      const lightTone = (rgb[0] + rgb[1] + rgb[2]) / 765;
+      const lift = easeOutCubic(clamp01(u / 0.48));
+      const lineY = (h - 24) + (h * 0.5 - (h - 24)) * lift;
+      const lineHalf = w * 0.29 + (Math.min(120, w * 0.26) - w * 0.29) * lift;
+      const lineAlpha = (1 - smoothstep((u - 0.30) / 0.35)) * Math.min(1, u * 6 + 0.55);
+      drawBottomLine(veilCtx, w, lineY, lineHalf, lineAlpha, lift * 5.5, u * 4.6, lightTone);
+
+      const bloom = easeInOutCubic(clamp01((u - 0.24) / 0.42));
+      drawFlowCloud(veilCtx, w, h, w * 0.5, h * 0.5, 0.72 + 0.28 * bloom, bloom, u * 4.2, lightTone);
+
+      if (u < 1) {
+        veilRAF = requestAnimationFrame(stepLeave);
+      } else {
+        location.assign(targetUrl);
+      }
+    };
+    veilRAF = requestAnimationFrame(stepLeave);
   }
 
   if (backHome) {
     backHome.addEventListener("click", (e) => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();
-      leaveToHome(backHome.href);
+      leaveToHome();
+    });
+  }
+  if (homeCue) {
+    homeCue.addEventListener("click", () => leaveToHome());
+  }
+  const menuHomeLink = $('#links a[href="https://kangjs.cc/"]');
+  if (menuHomeLink) {
+    menuHomeLink.addEventListener("click", (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      closeMenu();
+      setTimeout(() => leaveToHome(), reduce ? 0 : 220);
     });
   }
 
-  const atBottom = () => !isGrid && !dlg.open && scrollY >= document.documentElement.scrollHeight - innerHeight - 6;
+  const atBottom = () => {
+    if (isGrid || dlg.open) return false;
+    const doc = document.documentElement;
+    const vh = window.visualViewport ? window.visualViewport.height : Math.max(window.innerHeight, doc.clientHeight);
+    const rem = doc.scrollHeight - (window.scrollY + vh);
+    const lutsBot = lutsSection ? lutsSection.getBoundingClientRect().bottom - vh : rem;
+    return rem <= 28 || lutsBot <= 28;
+  };
   let pullSum = 0, pullAt = 0, settledAt = 0, pullResetT = 0;
-  let touchPullY = null, touchAtBottom = false;
+  let touchStartX = null, touchStartY = null, touchAtBottom = false;
 
   addEventListener("wheel", (e) => {
     if (leavingHome || isGrid || dlg.open || e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
@@ -1336,27 +1651,37 @@
   }, { passive: true });
 
   addEventListener("touchstart", (e) => {
-    if (leavingHome || e.touches.length !== 1 || !atBottom()) { touchPullY = null; touchAtBottom = false; return; }
+    if (leavingHome || e.touches.length !== 1 || !atBottom()) {
+      touchStartX = null; touchStartY = null; touchAtBottom = false;
+      return;
+    }
     touchAtBottom = true;
-    touchPullY = e.touches[0].clientY;
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
   }, { passive: true });
 
   addEventListener("touchmove", (e) => {
-    if (!touchAtBottom || touchPullY === null || e.touches.length !== 1 || leavingHome) return;
-    const dy = touchPullY - e.touches[0].clientY;
+    if (!touchAtBottom || touchStartY === null || e.touches.length !== 1 || leavingHome) return;
+    const dx = touchStartX - e.touches[0].clientX;
+    const dy = touchStartY - e.touches[0].clientY;
+    if (Math.abs(dx) > Math.abs(dy)) return;
     if (dy <= 0) { setPullUI(0); return; }
-    setPullUI(dy / 88);
-    if (dy >= 88) {
+    if (dy > 6 && e.cancelable) e.preventDefault();
+    const pullThreshold = Math.min(96, Math.max(64, innerHeight * 0.10));
+    setPullUI(dy / pullThreshold);
+    if (dy >= pullThreshold) {
       touchAtBottom = false;
-      touchPullY = null;
+      touchStartX = null;
+      touchStartY = null;
       leaveToHome();
     }
-  }, { passive: true });
+  }, { passive: false });
 
   for (const ev of ["touchend", "touchcancel"]) {
     addEventListener(ev, () => {
       if (!leavingHome && touchAtBottom) setPullUI(0);
-      touchPullY = null;
+      touchStartX = null;
+      touchStartY = null;
       touchAtBottom = false;
     }, { passive: true });
   }

@@ -6,13 +6,14 @@
   <title>YUYE · 器材</title>
   <link rel="icon" href="assets/media/yuye.jpeg">
   <script>try{var m=localStorage.yuyeStudioMode;if(m==='light'||m==='dark')document.documentElement.dataset.mode=m}catch{}</script>
-  <link rel="stylesheet" href="style.css">
+  <script>try{var sp=new URLSearchParams(location.search);if(sp.get('from')==='home'){document.documentElement.classList.add('from-home');var hm=sp.get('homeMode');if(hm==='light'||hm==='dark')sessionStorage.yuyeHomeMode=hm}}catch{}</script>
+  <link rel="stylesheet" href="style.css?v=v10">
 </head>
 <body>
   <svg id="vaso-defs" aria-hidden="true" focusable="false" width="0" height="0" style="position:fixed;top:0;left:0;pointer-events:none">
     <defs></defs>
   </svg>
-  <div id="page-veil" aria-hidden="true"></div>
+  <div id="page-veil" aria-hidden="true"><canvas id="veil-canvas"></canvas></div>
   <!-- 1:1 复刻首页顶栏、字体、蓝点字标与两层毛玻璃 -->
   <header>
     <div class="nav-blur" aria-hidden="true"><i></i><i></i></div>
@@ -137,8 +138,11 @@
         <a id="back-home" href="https://kangjs.cc/#portfolio">主站</a>
         <a href="https://kangjs.cc/blog/" target="_blank" rel="noopener">博客</a>
         <a href="https://github.com/kangjunshu" target="_blank" rel="noopener">GitHub</a>
-        <span class="home-cue" aria-hidden="true">继续上滑回到首页<svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 5 5 5-5"/></svg></span>
       </footer>
+      <button type="button" class="home-cue" id="home-cue" aria-label="继续上滑回到首页">
+        <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 10 4.5-4.5L12.5 10"/></svg>
+        <span>继续上滑回到首页</span>
+      </button>
     </section>
   </main>
 
@@ -170,7 +174,7 @@
   <script src="vendor/gsap/MorphSVGPlugin.min.js"></script>
   <script src="vendor/gsap/DrawSVGPlugin.min.js"></script>
   <script src="vendor/gsap/InertiaPlugin.min.js"></script>
-  <script src="data.js"></script>
-  <script src="app.js"></script>
+  <script src="data.js?v=v10"></script>
+  <script src="app.js?v=v10"></script>
 </body>
 </html>
