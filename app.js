@@ -274,8 +274,11 @@
     const canvas = $("#aura");
     if (!canvas || reduce) return;
     const ctx = canvas.getContext("2d");
+    const showroomEl = $("#gear");
+    const stageEl = $("#gear-stage");
     let w = 0, h = 0, dpr = 1, t = 0;
-    let ax = 0.5, ay = 0.46, tx = 0.5, ty = 0.46;
+    let stageCX = 0, stageCY = 0;
+    let ax = 0.5, ay = 0.5, tx = 0.5, ty = 0.5;
     let visible = true;
 
     ScrollTrigger.create({
@@ -284,8 +287,7 @@
       end: "bottom top",
       onToggle: (self) => {
         visible = self.isActive;
-        const gEl = document.getElementById("gear");
-        if (gEl) gEl.classList.toggle("is-offscreen", !self.isActive);
+        if (showroomEl) showroomEl.classList.toggle("is-offscreen", !self.isActive);
       }
     });
 
@@ -296,27 +298,45 @@
       canvas.width = Math.round(w * dpr);
       canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (stageEl && showroomEl) {
+        const sr = stageEl.getBoundingClientRect();
+        const gr = showroomEl.getBoundingClientRect();
+        stageCX = sr.left - gr.left + sr.width * 0.5;
+        stageCY = sr.top - gr.top + sr.height * 0.5;
+      } else {
+        stageCX = w * 0.5;
+        stageCY = h * 0.48;
+      }
     }
     resize();
+    requestAnimationFrame(resize);
     addEventListener("resize", resize);
-    addEventListener("pointermove", (e) => {
-      tx = e.clientX / innerWidth;
-      ty = e.clientY / innerHeight;
-    }, { passive: true });
+    if (finePointer) {
+      addEventListener("pointermove", (e) => {
+        tx = e.clientX / innerWidth;
+        ty = e.clientY / innerHeight;
+      }, { passive: true });
+      addEventListener("pointerleave", () => {
+        tx = 0.5;
+        ty = 0.5;
+      });
+    }
 
     gsap.ticker.add((_, deltaMS) => {
       if (!visible || document.hidden) return;
       const dt = Math.min(0.05, deltaMS / 1000);
       t += dt;
-      ax += (tx - ax) * 0.04;
-      ay += (ty - ay) * 0.04;
+      ax += (tx - ax) * 0.045;
+      ay += (ty - ay) * 0.045;
       spinEnergy *= Math.exp(-dt * 4);
       for (let i = 0; i < 3; i++) curRGB[i] += (targetRGB[i] - curRGB[i]) * 0.06;
       const [r, g, b] = curRGB.map(Math.round);
       const dark = isDark();
-      const cx = w * (0.5 + (ax - 0.5) * 0.08);
-      const cy = h * (0.48 + (ay - 0.5) * 0.06);
-      const rad = Math.min(w, h) * (0.31 + 0.012 * Math.sin(t * 0.9) + Math.min(0.05, spinEnergy * 0.04));
+      const isMob = w < 700;
+      const cx = stageCX + (finePointer && !isMob ? (ax - 0.5) * w * 0.015 : 0);
+      const cy = stageCY + (finePointer && !isMob ? (ay - 0.5) * h * 0.012 : 0);
+      const baseRad = isMob ? Math.min(w * 0.43, h * 0.23) : Math.min(w, h) * 0.31;
+      const rad = baseRad * (1 + 0.012 * Math.sin(t * 0.9) + Math.min(0.05, spinEnergy * 0.04));
 
       ctx.clearRect(0, 0, w, h);
 
@@ -461,14 +481,17 @@
         rx += -pointerNY * 13;
       }
       const scale = 0.56 + 0.44 * focus;
-      const op = gsap.utils.clamp(0, 1, 0.14 + 0.86 * focus);
+      const op = gsap.utils.clamp(0, 1, 0.08 + 0.92 * Math.pow(focus, 1.35));
+      const bright = 0.56 + 0.44 * focus;
       const useBlur = !reduce && finePointer && innerWidth >= 760;
-      const blur = !useBlur || absD < 0.2 ? 0 : Math.min(2.2, (1 - focus) * 2.4);
+      const blur = !useBlur || absD < 0.16 ? 0 : Math.min(4.2, (1 - focus) * 4.5);
       el.classList.toggle("is-active", isCenter);
       el.style.transform = `translate3d(calc(-50% + ${tx.toFixed(1)}px), -50%, ${tz.toFixed(1)}px) rotateY(${ry.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
       el.style.opacity = op.toFixed(3);
       el.style.zIndex = String(Math.round(focus * 100));
-      el.style.filter = blur > 0.2 ? `blur(${blur.toFixed(1)}px)` : "none";
+      el.style.filter = absD < 0.08
+        ? "none"
+        : (blur > 0.2 ? `brightness(${bright.toFixed(2)}) blur(${blur.toFixed(1)}px)` : `brightness(${bright.toFixed(2)})`);
     }
     setActiveGearUI(idx);
   }
@@ -1235,4 +1258,106 @@
   }
 
   applyLut(DATA.luts[0], true);
+
+  // === 6. 滑至底部继续上滑返回 YUYE 首页 + 简洁方向光幕转场 ===
+  const veil = $("#page-veil");
+  const mainEl = $("main");
+  const backHome = $("#back-home");
+  const lutsSection = $("#luts");
+  const HOME_URL = "https://kangjs.cc/#portfolio";
+  let leavingHome = false;
+
+  if (veil && location.search.includes("from=home")) {
+    veil.classList.add("is-arrive");
+    requestAnimationFrame(() => requestAnimationFrame(() => veil.classList.add("is-out")));
+    setTimeout(() => veil.classList.remove("is-arrive", "is-out"), 520);
+    try {
+      const u = new URL(location.href);
+      u.searchParams.delete("from");
+      history.replaceState(null, "", u.pathname + u.search + u.hash);
+    } catch {}
+  }
+
+  addEventListener("pageshow", () => {
+    leavingHome = false;
+    veil?.classList.remove("is-enter", "is-arrive", "is-out");
+    mainEl?.classList.remove("is-leaving");
+    setPullUI(0);
+  });
+
+  function setPullUI(ratio) {
+    const r = gsap.utils.clamp(0, 1, ratio);
+    if (backHome) {
+      backHome.style.setProperty("--pull", r.toFixed(3));
+      backHome.style.setProperty("--hint", r > 0.02 ? "1" : "0");
+    }
+    if (lutsSection && !reduce && !leavingHome) {
+      lutsSection.style.transform = r > 0.01 ? `translateY(${(-r * 22).toFixed(1)}px)` : "";
+    }
+  }
+
+  function leaveToHome(url = HOME_URL) {
+    if (leavingHome) return;
+    leavingHome = true;
+    setPullUI(1);
+    if (reduce || !veil) { location.assign(url); return; }
+    veil.classList.remove("is-arrive", "is-out");
+    veil.classList.add("is-enter");
+    mainEl?.classList.add("is-leaving");
+    setTimeout(() => location.assign(url), 430);
+  }
+
+  if (backHome) {
+    backHome.addEventListener("click", (e) => {
+      if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      leaveToHome(backHome.href);
+    });
+  }
+
+  const atBottom = () => !isGrid && !dlg.open && scrollY >= document.documentElement.scrollHeight - innerHeight - 6;
+  let pullSum = 0, pullAt = 0, settledAt = 0, pullResetT = 0;
+  let touchPullY = null, touchAtBottom = false;
+
+  addEventListener("wheel", (e) => {
+    if (leavingHome || isGrid || dlg.open || e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+    const now = performance.now();
+    if (!atBottom()) { pullSum = 0; settledAt = now; setPullUI(0); return; }
+    if (e.deltaY <= 0) { pullSum = 0; setPullUI(0); return; }
+    if (now - settledAt < 180) return;
+    const delta = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
+    if (now - pullAt > 260) pullSum = 0;
+    pullAt = now;
+    pullSum += delta;
+    setPullUI(pullSum / 140);
+    clearTimeout(pullResetT);
+    pullResetT = setTimeout(() => { pullSum = 0; setPullUI(0); }, 420);
+    if (pullSum >= 140) leaveToHome();
+  }, { passive: true });
+
+  addEventListener("touchstart", (e) => {
+    if (leavingHome || e.touches.length !== 1 || !atBottom()) { touchPullY = null; touchAtBottom = false; return; }
+    touchAtBottom = true;
+    touchPullY = e.touches[0].clientY;
+  }, { passive: true });
+
+  addEventListener("touchmove", (e) => {
+    if (!touchAtBottom || touchPullY === null || e.touches.length !== 1 || leavingHome) return;
+    const dy = touchPullY - e.touches[0].clientY;
+    if (dy <= 0) { setPullUI(0); return; }
+    setPullUI(dy / 88);
+    if (dy >= 88) {
+      touchAtBottom = false;
+      touchPullY = null;
+      leaveToHome();
+    }
+  }, { passive: true });
+
+  for (const ev of ["touchend", "touchcancel"]) {
+    addEventListener(ev, () => {
+      if (!leavingHome && touchAtBottom) setPullUI(0);
+      touchPullY = null;
+      touchAtBottom = false;
+    }, { passive: true });
+  }
 })();
