@@ -151,29 +151,29 @@ input:focus{border-color:var(--muted)}
 #aura{
   position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;
 }
-/* Vaso 液态玻璃圆环 + 保留蓝色高光流光线 */
+/* Vaso 液态玻璃圆环（位于设备图层前方，透视与折射内部设备）+ 蓝色高光流光线 */
 .gear-glass-orb{
-  position:absolute;top:48%;left:50%;
-  width:var(--orb-size,400px);height:var(--orb-size,400px);
+  position:absolute;top:50%;left:50%;
+  width:var(--orb-size,420px);height:var(--orb-size,420px);
   transform:translate(-50%,-50%);
-  border-radius:50%;z-index:2;pointer-events:none;
-  backdrop-filter:url(#vaso-orb) blur(0.4px) saturate(1.38);
-  -webkit-backdrop-filter:blur(10px) saturate(1.38);
-  background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.07),rgba(255,255,255,.01) 54%,rgba(56,152,255,.04) 100%);
+  border-radius:50%;z-index:4;pointer-events:none;
+  backdrop-filter:url(#vaso-orb) blur(0.15px) saturate(1.22) contrast(1.03);
+  -webkit-backdrop-filter:blur(0.5px) saturate(1.22);
+  background:radial-gradient(circle at 30% 24%,rgba(255,255,255,.09) 0%,rgba(255,255,255,.015) 38%,transparent 68%,rgba(56,152,255,.05) 100%);
   box-shadow:
-    inset 0 0 0 .75px rgba(255,255,255,.22),
-    inset 2px 2px 2px -1px rgba(255,255,255,.52),
-    inset -2px -2px 2px -1px rgba(56,152,255,.42),
-    0 18px 50px rgba(0,0,0,.32);
+    inset 0 0 0 .8px rgba(255,255,255,.24),
+    inset 2.5px 2.5px 2px -1px rgba(255,255,255,.58),
+    inset -2px -2px 2px -1px rgba(56,152,255,.46),
+    0 20px 54px rgba(0,0,0,.3);
   transition:opacity .4s ease;
 }
 [data-mode=light] .gear-glass-orb{
-  background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.42),rgba(255,255,255,.08) 54%,rgba(33,150,243,.06) 100%);
+  background:radial-gradient(circle at 30% 24%,rgba(255,255,255,.32) 0%,rgba(255,255,255,.04) 40%,transparent 70%,rgba(33,150,243,.06) 100%);
   box-shadow:
-    inset 0 0 0 .75px rgba(255,255,255,.72),
-    inset 2px 2px 2px -1px rgba(255,255,255,.92),
-    inset -2px -2px 2px -1px rgba(33,150,243,.32),
-    0 16px 40px rgba(15,35,66,.09);
+    inset 0 0 0 .8px rgba(255,255,255,.78),
+    inset 2.5px 2.5px 2px -1px rgba(255,255,255,.95),
+    inset -2px -2px 2px -1px rgba(33,150,243,.34),
+    0 16px 40px rgba(15,35,66,.08);
 }
 .gear-glass-orb::before{
   content:"";position:absolute;inset:-1px;border-radius:50%;padding:1.5px;pointer-events:none;
@@ -201,7 +201,6 @@ input:focus{border-color:var(--muted)}
 }
 .showroom.is-grid .floor-glow,
 .showroom.is-grid .gear-glass-orb,
-.showroom.is-grid .gear-loupe,
 .showroom.is-grid .gear-caption,
 .showroom.is-grid .gear-dock-wrap,
 .showroom.is-grid .stage-arrow{opacity:0;pointer-events:none}
@@ -280,41 +279,25 @@ input:focus{border-color:var(--muted)}
 .showroom.is-grid .view-toggle .ico-grid{display:none}
 .showroom.is-grid .view-toggle .ico-orbit{display:block;color:var(--accent)}
 
-/* 3D 轮盘舞台 + 液态玻璃放大镜 */
-.gear-stage{
+/* 3D 轮盘舞台容器（液态玻璃圆环覆盖于其上以透视折射内部设备） */
+.gear-stage-wrap{
   position:relative;z-index:3;width:100%;flex:1;
   min-height:clamp(330px,49svh,530px);
+  display:flex;align-items:center;justify-content:center;
+}
+.gear-stage{
+  position:relative;z-index:2;width:100%;height:100%;min-height:inherit;
   perspective:1400px;cursor:grab;user-select:none;-webkit-user-select:none;
   touch-action:pan-y;display:flex;align-items:center;justify-content:center;
 }
 .gear-stage.is-dragging{cursor:grabbing}
 .gear-track{position:relative;width:100%;height:100%;min-height:inherit;transform-style:preserve-3d}
-.gear-loupe{
-  position:absolute;top:0;left:0;width:184px;height:184px;margin:-92px 0 0 -92px;
-  border-radius:50%;z-index:5;pointer-events:none;opacity:0;
-  transition:opacity .32s ease;will-change:transform,opacity;
-  background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.14),rgba(255,255,255,.02) 55%,transparent 76%);
-  box-shadow:
-    inset 0 0 0 .75px rgba(255,255,255,.32),
-    inset 2px 2px 1.5px -1px rgba(255,255,255,.72),
-    inset -1.5px -1.5px 1.5px -1px rgba(56,152,255,.45),
-    0 10px 28px rgba(0,0,0,.28);
-}
-[data-mode=light] .gear-loupe{
-  background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.38),rgba(255,255,255,.06) 55%,transparent 76%);
-  box-shadow:
-    inset 0 0 0 .75px rgba(255,255,255,.82),
-    inset 2px 2px 1.5px -1px rgba(255,255,255,.95),
-    inset -1.5px -1.5px 1.5px -1px rgba(33,150,243,.28),
-    0 10px 24px rgba(15,35,66,.12);
-}
-.gear-stage.is-loupe:not(.is-dragging) .gear-loupe{opacity:1;backdrop-filter:url(#vaso-loupe) blur(0.15px) saturate(1.26) contrast(1.04);-webkit-backdrop-filter:blur(0.5px) saturate(1.26)}
 #gear.is-offscreen .gear-glass-orb,
 #gear.is-offscreen .gear-dial{backdrop-filter:none;-webkit-backdrop-filter:none}
 #gear.is-offscreen .gear-glass-orb::before{animation-play-state:paused}
 .gear-slide{
-  position:absolute;top:49%;left:50%;margin:0;
-  width:clamp(250px,33vw,470px);aspect-ratio:1/1;
+  position:absolute;top:50%;left:50%;margin:0;
+  width:clamp(270px,34vw,460px);aspect-ratio:1/1;
   transform-style:preserve-3d;will-change:transform,opacity;
   display:grid;place-items:center;cursor:pointer;
 }
@@ -344,7 +327,8 @@ input:focus{border-color:var(--muted)}
 
 /* 全景阵列模式（GSAP Flip 形态转换） */
 .showroom.is-grid{min-height:100svh;justify-content:flex-start;padding-bottom:72px}
-.showroom.is-grid .gear-stage{cursor:default;perspective:none;align-items:flex-start;min-height:0;margin-top:34px}
+.showroom.is-grid .gear-stage-wrap{align-items:flex-start;min-height:0;margin-top:34px}
+.showroom.is-grid .gear-stage{cursor:default;perspective:none;align-items:flex-start;min-height:0;margin-top:0}
 .showroom.is-grid .gear-track{
   width:var(--col);margin:0 auto;
   display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;transform-style:flat;
@@ -432,7 +416,7 @@ h2 i{
   background:var(--blue);box-shadow:0 0 .35em #2196f366;margin:.18em 0 0 .22em;
 }
 
-/* === 作品：水平光圈快门序列 + 环境色彩弥散 === */
+/* === 作品：davidguba 式 WebGL2 凸镜放大轮播 + 色散光感 + 电影杂色 === */
 .works{
   display:flex;flex-direction:column;justify-content:center;
   padding:84px 0 36px;overflow:clip;isolation:isolate;
@@ -449,36 +433,32 @@ h2 i{
   content:"";position:absolute;inset:0;
   background:radial-gradient(ellipse 68% 62% at 50% 52%,transparent 0%,var(--paper) 94%);
 }
+.works-grain{
+  position:absolute;inset:0;width:100%;height:100%;z-index:5;pointer-events:none;
+  opacity:.055;image-rendering:pixelated;
+}
+[data-mode=light] .works-grain{opacity:.038;mix-blend-mode:multiply}
 .works .sec-head{position:relative;z-index:3;margin-bottom:24px}
 .film-stage{
   position:relative;z-index:3;width:100vw;left:50%;margin-left:-50vw;
-  height:clamp(270px,44svh,460px);overflow:hidden;
+  height:clamp(300px,50svh,520px);overflow:hidden;
   cursor:grab;user-select:none;-webkit-user-select:none;touch-action:pan-y;
 }
 .film-stage.is-dragging{cursor:grabbing}
-.film-track{position:relative;width:100%;height:100%}
+.film-track{
+  position:relative;display:flex;align-items:center;height:100%;
+  gap:2px;will-change:transform;
+}
+.film-stage.has-bulge .film-track{opacity:0;pointer-events:none}
 .film-card{
-  position:absolute;top:50%;left:50%;
-  width:clamp(300px,46vw,660px);aspect-ratio:16/9;
-  overflow:hidden;background:var(--soft);transform-origin:center center;
-  will-change:transform,clip-path,opacity;border:0;
-  clip-path:inset(0% 0% 0% 0% round 16px);
+  position:relative;flex:none;
+  width:clamp(250px,22vw,336px);aspect-ratio:16/10;
+  overflow:hidden;background:var(--soft);display:block;
 }
-.film-card.is-active{
-  box-shadow:0 36px 80px -24px color-mix(in srgb,#000 78%,transparent);
-}
-[data-mode=light] .film-card.is-active{box-shadow:0 30px 64px -26px rgba(15,35,66,.28)}
-.film-card::after{
-  content:"";position:absolute;inset:auto 0 0;height:2px;pointer-events:none;z-index:3;
-  background:linear-gradient(90deg,transparent 12%,var(--aqua),#fff 50%,var(--blue),transparent 88%);
-  opacity:0;
-}
-@media(prefers-reduced-motion:no-preference){
-  .film-card.is-active::after{animation:reel-light .9s cubic-bezier(.22,.65,.32,1) both}
-}
-.film-card img{
-  width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none;
-  will-change:transform,filter;
+.film-card img{width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
+.works-bulge{
+  position:absolute;inset:0;width:100%;height:100%;display:block;
+  pointer-events:none;z-index:2;
 }
 .film-caption{position:relative;z-index:4;text-align:center;padding:18px 24px 0}
 .film-caption a{display:inline-grid;gap:4px}
@@ -495,8 +475,8 @@ h2 i{
 .luts footer{padding:18px 0 24px}
 .lut-gallery{
   width:var(--col);margin:0 auto;
-  display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,.88fr);
-  gap:clamp(28px,5vw,68px);align-items:center;
+  display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);
+  gap:clamp(28px,4.5vw,56px);align-items:center;
 }
 .lut-prism-stage{
   position:relative;aspect-ratio:1/0.82;width:100%;
@@ -587,42 +567,87 @@ h2 i{
   font-size:13.5px;letter-spacing:.04em;color:color-mix(in srgb,var(--ink) 80%,transparent);
 }
 
-.lut-list{display:grid;border-top:1px solid var(--line)}
-.lut-row{
+.lut-list{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;
+}
+.lut-card{
   position:relative;overflow:hidden;
-  display:flex;align-items:center;gap:12px;padding:19px 4px;
-  border-bottom:1px solid var(--line);cursor:pointer;
-  transition:color .22s,padding-left .26s cubic-bezier(.22,.72,.22,1);
+  min-height:98px;padding:18px 18px 16px;border-radius:18px;
+  display:flex;flex-direction:column;justify-content:flex-end;
+  cursor:pointer;
+  background:color-mix(in srgb,var(--surface) 58%,transparent);
+  backdrop-filter:blur(18px) saturate(1.35);-webkit-backdrop-filter:blur(18px) saturate(1.35);
+  box-shadow:
+    inset 0 0 0 .75px rgba(255,255,255,.12),
+    inset 1.5px 1.5px 1px -1px rgba(255,255,255,.32),
+    inset -1.5px -1.5px 1px -1px rgba(255,255,255,.06),
+    0 8px 22px rgba(0,0,0,.22);
+  transition:transform .26s cubic-bezier(.22,.72,.22,1),box-shadow .26s,background .26s;
 }
-.lut-row:hover{padding-left:10px}
-.lut-row::after{
-  content:"";position:absolute;inset:auto 0 0;height:1px;pointer-events:none;
-  background:linear-gradient(90deg,transparent 8%,color-mix(in srgb,var(--ink) 42%,transparent) 50%,transparent 92%);
-  opacity:0;
+[data-mode=light] .lut-card{
+  background:color-mix(in srgb,#fff 76%,transparent);
+  box-shadow:
+    inset 0 0 0 .75px rgba(17,22,29,.08),
+    inset 1.5px 1.5px 1px -1px rgba(255,255,255,.95),
+    0 6px 18px rgba(15,35,66,.06);
 }
-@media(prefers-reduced-motion:no-preference){
-  .lut-row:hover::after{animation:reel-light .82s cubic-bezier(.22,.65,.32,1) both}
+.lut-card:hover{
+  transform:translateY(-2px);
+  box-shadow:
+    inset 0 0 0 .75px color-mix(in srgb,var(--ink) 22%,transparent),
+    inset 1.5px 1.5px 1.5px -1px rgba(255,255,255,.45),
+    0 12px 26px rgba(0,0,0,.26);
+}
+[data-mode=light] .lut-card:hover{
+  box-shadow:
+    inset 0 0 0 .75px rgba(17,22,29,.16),
+    inset 1.5px 1.5px 1.5px -1px rgba(255,255,255,1),
+    0 10px 24px rgba(15,35,66,.09);
+}
+.lut-card.is-active{
+  background:color-mix(in srgb,var(--ink) 10%,var(--surface));
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb,var(--ink) 32%,transparent),
+    inset 1.5px 1.5px 1.5px -1px rgba(255,255,255,.58),
+    0 12px 28px rgba(0,0,0,.28);
+}
+[data-mode=light] .lut-card.is-active{
+  background:#fff;
+  box-shadow:
+    inset 0 0 0 1px rgba(17,22,29,.22),
+    inset 1.5px 1.5px 1.5px -1px rgba(255,255,255,1),
+    0 10px 26px rgba(15,35,66,.1);
 }
 @keyframes reel-light{
   from{transform:translateX(-86%);opacity:0}
   35%{opacity:.88}
   to{transform:translateX(85%);opacity:0}
 }
+.lut-card-head{display:flex;align-items:center;gap:8px}
 .lut-dot{
   width:5px;height:5px;border-radius:50%;flex:none;
   background:var(--ink);opacity:0;transform:scale(.4);
   transition:opacity .25s,transform .25s;
 }
-.lut-row.is-active .lut-dot{opacity:.9;transform:scale(1)}
-.lut-row-name{font-size:17px;font-weight:500;color:var(--muted);transition:color .22s}
-.lut-row.is-active .lut-row-name,.lut-row:hover .lut-row-name{color:var(--ink)}
-.lut-row a{
-  margin-left:auto;display:inline-flex;align-items:center;gap:5px;
-  font-size:12.5px;color:var(--muted);transition:color .22s;
+.lut-card.is-active .lut-dot{opacity:.92;transform:scale(1)}
+.lut-card-name{font-size:15.5px;font-weight:500;color:var(--muted);transition:color .22s}
+.lut-card.is-active .lut-card-name,.lut-card:hover .lut-card-name{color:var(--ink)}
+.lut-cube-tag{
+  position:absolute;top:11px;right:11px;
+  display:inline-flex;align-items:center;gap:3px;
+  padding:2px 7px;border-radius:999px;
+  font-size:10.5px;line-height:1.4;letter-spacing:.03em;color:var(--muted);
+  background:color-mix(in srgb,var(--ink) 6%,transparent);
+  border:1px solid color-mix(in srgb,var(--ink) 9%,transparent);
+  transition:color .22s,border-color .22s,background .22s;
 }
-.lut-row a:hover{color:var(--ink)}
-.lut-row a svg{width:13px;height:13px;transition:transform .24s}
-.lut-row a:hover svg{transform:translate(2px,-2px)}
+.lut-cube-tag:hover{
+  color:var(--ink);
+  border-color:color-mix(in srgb,var(--ink) 22%,transparent);
+  background:color-mix(in srgb,var(--ink) 10%,transparent);
+}
+.lut-cube-tag svg{width:10px;height:10px;transition:transform .22s}
+.lut-cube-tag:hover svg{transform:translate(1.5px,-1.5px)}
 
 /* 页脚（沿用首页比例） */
 footer{padding:36px 0 56px;gap:24px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
@@ -640,14 +665,15 @@ footer{padding:36px 0 56px;gap:24px;border-top:1px solid var(--line);font-size:1
   nav a:first-child{font-size:27px;margin-right:0}
   nav button,#close{width:36px;height:36px}
   .nav-blur{inset:0 0 -10px 0}
-  .showroom{padding:78px 0 24px}
+  .showroom{padding:72px 0 18px}
   .gear-dial{width:204px;height:38px}
   .gear-dial-lens{width:64px;height:30px}
   .gear-tab{width:64px;height:30px;margin:-15px 0 0 -32px;font-size:13px}
   .view-toggle{width:38px;height:38px}
-  .gear-loupe{display:none}
-  .gear-stage{min-height:clamp(260px,43svh,380px)}
-  .gear-slide{width:clamp(215px,66vw,300px)}
+  .gear-stage-wrap{min-height:clamp(320px,50svh,430px)}
+  .gear-slide{width:clamp(276px,80vw,350px)}
+  .gear-caption{min-height:56px;margin-top:2px}
+  .gear-dock-wrap{margin-top:8px}
   .showroom.is-grid .gear-track{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .showroom.is-grid .gear-slide{padding:12px 10px 30px}
   .stage-arrow{width:36px;height:36px}
@@ -655,13 +681,16 @@ footer{padding:36px 0 56px;gap:24px;border-top:1px solid var(--line);font-size:1
   .stage-arrow.is-next{right:10px}
   .dock-item{width:42px;height:42px}
   .works{min-height:100svh;padding:78px 0 28px}
-  .film-stage{height:clamp(210px,34svh,290px)}
-  .film-card{width:clamp(272px,78vw,350px);top:50%}
+  .film-stage{height:clamp(240px,42svh,340px)}
+  .film-card{width:clamp(185px,50vw,240px)}
   .luts{min-height:100svh;height:auto;padding:78px 0 0}
-  .lut-gallery{grid-template-columns:1fr;gap:24px}
-  .lut-prism-stage{aspect-ratio:1/0.86;border-radius:20px}
+  .lut-gallery{grid-template-columns:1fr;gap:22px}
+  .lut-prism-stage{aspect-ratio:1/0.82;border-radius:20px}
   .lut-lens{display:none}
-  .lut-row{padding:16px 2px}
+  .lut-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .lut-card{min-height:76px;padding:14px 14px 12px;border-radius:15px}
+  .lut-card-name{font-size:14px}
+  .lut-cube-tag{top:9px;right:9px;font-size:10px;padding:1px 6px}
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{transition:none!important;animation:none!important}
