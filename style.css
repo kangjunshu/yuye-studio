@@ -165,7 +165,7 @@ input:focus{border-color:var(--muted)}
 
 /* 顶部居中 iPhone 相机式三格液态玻璃分类滚轮 + 阵列切换按钮 */
 .gear-controls{
-  position:relative;z-index:6;display:flex;align-items:center;gap:10px;
+  position:relative;z-index:8;display:flex;align-items:center;gap:10px;
   max-width:calc(100% - 28px);
 }
 .gear-dial{
@@ -240,18 +240,20 @@ input:focus{border-color:var(--muted)}
   position:relative;z-index:3;width:100%;flex:1;
   min-height:clamp(360px,55svh,580px);
   display:flex;align-items:center;justify-content:center;
+  overflow:visible;
 }
 .gear-stage{
   position:relative;z-index:2;width:100%;height:100%;min-height:inherit;
   perspective:1400px;cursor:grab;user-select:none;-webkit-user-select:none;
   touch-action:pan-y;display:flex;align-items:center;justify-content:center;
+  overflow:visible;
 }
 .gear-stage.is-dragging{cursor:grabbing}
-.gear-track{position:relative;width:100%;height:100%;min-height:inherit;transform-style:preserve-3d}
+.gear-track{position:relative;width:100%;height:100%;min-height:inherit;transform-style:preserve-3d;overflow:visible}
 #gear.is-offscreen .gear-dial{backdrop-filter:none;-webkit-backdrop-filter:none}
 .gear-slide{
   position:absolute;top:50%;left:50%;margin:0;
-  width:min(45vw,59svh,580px);aspect-ratio:1/1;
+  width:min(52vw,65svh,640px);aspect-ratio:1/1;
   transform-style:preserve-3d;will-change:transform,opacity;
   display:grid;place-items:center;cursor:pointer;
 }
@@ -268,7 +270,7 @@ input:focus{border-color:var(--muted)}
 
 /* 镜面地板倒影 */
 .gear-reflect{
-  position:absolute;left:50%;bottom:-14%;width:88%;height:40%;
+  position:absolute;left:50%;bottom:-6%;width:82%;height:34%;
   transform:translateX(-50%) scaleY(-1);
   object-fit:contain;pointer-events:none;z-index:1;
   opacity:0;transition:opacity .4s ease;
@@ -276,8 +278,8 @@ input:focus{border-color:var(--muted)}
   -webkit-mask-image:linear-gradient(to top,rgba(0,0,0,.32) 0%,rgba(0,0,0,.08) 42%,transparent 82%);
   mask-image:linear-gradient(to top,rgba(0,0,0,.32) 0%,rgba(0,0,0,.08) 42%,transparent 82%);
 }
-.gear-slide.is-active .gear-reflect{opacity:.62}
-[data-mode=light] .gear-slide.is-active .gear-reflect{opacity:.30}
+.gear-slide.is-active .gear-reflect{opacity:.48}
+[data-mode=light] .gear-slide.is-active .gear-reflect{opacity:.24}
 
 /* 全景阵列模式（GSAP Flip 形态转换） */
 .showroom.is-grid{min-height:100svh;justify-content:flex-start;padding-bottom:72px}
@@ -332,7 +334,7 @@ input:focus{border-color:var(--muted)}
 
 /* 居中产品名 */
 .gear-caption{
-  position:relative;z-index:6;text-align:center;padding:0 24px;min-height:58px;
+  position:relative;z-index:8;text-align:center;padding:0 24px;min-height:58px;
   display:grid;align-content:start;justify-items:center;gap:4px;margin-top:2px;
 }
 .gear-caption h1{font-size:clamp(24px,2.7vw,34px);font-weight:600;line-height:1.25;letter-spacing:-.01em}
@@ -661,7 +663,7 @@ main.is-leaving{opacity:.72;transform:translateY(-14px) scale(.985);transition:t
   .gear-tab{width:64px;height:30px;margin:-15px 0 0 -32px;font-size:13px}
   .view-toggle{width:38px;height:38px}
   .gear-stage-wrap{min-height:clamp(340px,54svh,460px)}
-  .gear-slide{width:min(92vw,48svh,390px)}
+  .gear-slide{width:min(108vw,56svh,460px)}
   .gear-caption{min-height:56px;margin-top:2px}
   .gear-dock-wrap{margin-top:8px}
   .showroom.is-grid .gear-track{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}

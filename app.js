@@ -335,7 +335,7 @@
       const isMob = w < 700;
       const cx = stageCX + (finePointer && !isMob ? (ax - 0.5) * w * 0.015 : 0);
       const cy = stageCY + (finePointer && !isMob ? (ay - 0.5) * h * 0.012 : 0);
-      const baseRad = isMob ? Math.min(w * 0.46, h * 0.255) : Math.min(w, h) * 0.345;
+      const baseRad = isMob ? Math.min(w * 0.435, h * 0.232) : Math.min(w, h) * 0.305;
       const rad = baseRad * (1 + 0.012 * Math.sin(t * 0.9) + Math.min(0.05, spinEnergy * 0.04));
 
       ctx.clearRect(0, 0, w, h);
@@ -410,7 +410,7 @@
   }
 
   function measureGear() {
-    gStepX = innerWidth < 700 ? Math.max(225, innerWidth * 0.62) : Math.min(440, innerWidth * 0.305);
+    gStepX = innerWidth < 700 ? Math.max(245, innerWidth * 0.66) : Math.min(480, innerWidth * 0.335);
     gDirty = true;
   }
   measureGear();
@@ -470,7 +470,7 @@
       const absD = Math.abs(d);
       if (absD > 2.45) { el.style.visibility = "hidden"; continue; }
       el.style.visibility = "visible";
-      const focus = Math.exp(-(absD * absD) * 1.55);
+      const focus = Math.exp(-(absD * absD) * 1.65);
       const tx = d * gStepX;
       const tz = -absD * (innerWidth < 700 ? 155 : 230);
       let ry = -gsap.utils.clamp(-2, 2, d) * 24;
@@ -480,8 +480,8 @@
         ry += pointerNX * 20;
         rx += -pointerNY * 13;
       }
-      const heroScale = innerWidth < 700 ? 1.05 : 1.08;
-      const scale = 0.42 + (heroScale - 0.42) * focus;
+      const heroScale = innerWidth < 700 ? 1.05 : 1.06;
+      const scale = 0.34 + (heroScale - 0.34) * focus;
       const op = gsap.utils.clamp(0, 1, 0.06 + 0.94 * Math.pow(focus, 0.82));
       const bright = 0.44 + 0.56 * focus;
       const useBlur = !reduce && finePointer && innerWidth >= 760;
@@ -1332,29 +1332,38 @@
     }
   }
 
+  const SPECTRUM_PALETTE = ["#475aff", "#3986ff", "#04c6fa", "#36e7c0", "#ffcd61", "#ff8198", "#ac6bff", "#475aff"];
+
+  function makeSpectrumGradient(ctx, x0, x1, y, phase, alpha, edgePower = 1.4) {
+    const grad = ctx.createLinearGradient(x0, y, x1, y);
+    const offset = ((0.98 - 0.09 * phase + 100) % 1) * 7;
+    const stops = 36;
+    for (let i = 0; i <= stops; i++) {
+      const t = i / stops;
+      const n = (t * 4.8 + offset) % 7;
+      const k = Math.floor(n);
+      const f = n - k;
+      const rgb = [1, 3, 5].map((j) => {
+        const a = parseInt(SPECTRUM_PALETTE[k].slice(j, j + 2), 16);
+        const b = parseInt(SPECTRUM_PALETTE[k + 1].slice(j, j + 2), 16);
+        return Math.round(a + (b - a) * f);
+      });
+      const env = Math.pow(Math.sin(t * Math.PI), edgePower) * alpha;
+      grad.addColorStop(t, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${env.toFixed(3)})`);
+    }
+    return grad;
+  }
+
   function drawBottomLine(ctx, w, y, halfW, alpha, ripple, phase, lightTone) {
     if (alpha <= 0.005 || halfW <= 2) return;
     const cx = w * 0.5;
-    const segs = 32;
+    const segs = 36;
+    const isLight = lightTone > 0.5;
     ctx.save();
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
 
-    const grad = ctx.createLinearGradient(cx - halfW, y, cx + halfW, y);
-    if (lightTone > 0.5) {
-      grad.addColorStop(0, `rgba(56,152,255,0)`);
-      grad.addColorStop(0.24, `rgba(46,163,214,${(alpha * 0.72).toFixed(3)})`);
-      grad.addColorStop(0.5, `rgba(17,74,148,${(alpha * 0.92).toFixed(3)})`);
-      grad.addColorStop(0.76, `rgba(56,152,255,${(alpha * 0.72).toFixed(3)})`);
-      grad.addColorStop(1, `rgba(56,152,255,0)`);
-    } else {
-      grad.addColorStop(0, `rgba(56,189,248,0)`);
-      grad.addColorStop(0.22, `rgba(56,189,248,${(alpha * 0.78).toFixed(3)})`);
-      grad.addColorStop(0.5, `rgba(244,250,255,${(alpha * 0.98).toFixed(3)})`);
-      grad.addColorStop(0.78, `rgba(59,130,246,${(alpha * 0.82).toFixed(3)})`);
-      grad.addColorStop(1, `rgba(59,130,246,0)`);
-    }
-
+    const grad = makeSpectrumGradient(ctx, cx - halfW, cx + halfW, y, phase, alpha * (isLight ? 0.88 : 1.0), 1.0);
     const trace = () => {
       ctx.beginPath();
       for (let i = 0; i <= segs; i++) {
@@ -1369,93 +1378,98 @@
       }
     };
 
-    // 柔光外晕
+    // 柔光彩虹外晕
     trace();
     ctx.strokeStyle = grad;
-    ctx.lineWidth = lightTone > 0.5 ? 7 : 9;
-    ctx.globalAlpha = 0.24;
+    ctx.lineWidth = isLight ? 8 : 11;
+    ctx.globalAlpha = isLight ? 0.18 : 0.24;
     ctx.stroke();
 
-    // 主丝线
+    // 彩虹主丝线
     trace();
     ctx.lineWidth = 2.0;
+    ctx.globalAlpha = 1;
+    ctx.stroke();
+
+    // 行进白光高光点
+    const glint = ctx.createLinearGradient(cx - halfW, y, cx + halfW, y);
+    const gp = 0.25 + 0.5 * (0.5 + 0.5 * Math.sin(phase * 1.8));
+    glint.addColorStop(0, "rgba(255,255,255,0)");
+    glint.addColorStop(Math.max(0.05, gp - 0.16), "rgba(255,255,255,0)");
+    glint.addColorStop(gp, `rgba(255,255,255,${(alpha * (isLight ? 0.65 : 0.9)).toFixed(3)})`);
+    glint.addColorStop(Math.min(0.95, gp + 0.16), "rgba(255,255,255,0)");
+    glint.addColorStop(1, "rgba(255,255,255,0)");
+    trace();
+    ctx.strokeStyle = glint;
+    ctx.lineWidth = 1.4;
     ctx.globalAlpha = 1;
     ctx.stroke();
     ctx.restore();
   }
 
-  function drawFlowCloud(ctx, w, h, cx, cy, scale, alpha, phase, lightTone) {
+  function drawPrismCloud(ctx, w, h, cx, cy, scale, alpha, phase, lightTone) {
     if (alpha <= 0.004) return;
-    const base = Math.min(w, h) * (w < 700 ? 0.26 : 0.19) * scale;
     const isLight = lightTone > 0.5;
-    ctx.save();
-    ctx.translate(cx, cy);
+    const mobile = w < 700;
+    const spanW = Math.min(w * (mobile ? 0.92 : 0.78), 760) * scale;
+    const spanH = Math.min(h * (mobile ? 0.22 : 0.24), 210) * scale;
+    const stops = makeSpectrumGradient(ctx, cx - spanW * 0.5, cx + spanW * 0.5, cy, phase, 1, 1.6);
 
-    // 5 团柔和漂移的体积雾云
-    const puffs = [
-      { ox: -0.52, oy: 0.05, rx: 0.92, ry: 0.44, sp: 0.85, ph: 0.2, c: isLight ? [125, 198, 250] : [56, 189, 248], a: isLight ? 0.26 : 0.22 },
-      { ox: 0.48, oy: -0.06, rx: 0.88, ry: 0.42, sp: 0.72, ph: 1.7, c: isLight ? [146, 184, 248] : [59, 130, 246], a: isLight ? 0.24 : 0.20 },
-      { ox: -0.10, oy: -0.14, rx: 0.78, ry: 0.40, sp: 0.95, ph: 3.1, c: isLight ? [186, 224, 255] : [165, 180, 252], a: isLight ? 0.26 : 0.16 },
-      { ox: 0.16, oy: 0.14, rx: 0.82, ry: 0.36, sp: 0.68, ph: 4.3, c: isLight ? [255, 255, 255] : [224, 242, 254], a: isLight ? 0.42 : 0.18 },
-      { ox: 0.0, oy: 0.0, rx: 0.62, ry: 0.32, sp: 1.1, ph: 2.4, c: isLight ? [255, 255, 255] : [248, 252, 255], a: isLight ? 0.50 : 0.24 }
-    ];
-    for (const p of puffs) {
-      const px = (p.ox + Math.sin(phase * p.sp + p.ph) * 0.14) * base;
-      const py = (p.oy + Math.cos(phase * p.sp * 0.8 + p.ph) * 0.08) * base;
-      const rx = p.rx * base;
-      const ry = p.ry * base;
-      ctx.save();
-      ctx.translate(px, py);
-      ctx.scale(rx, ry);
-      const rg = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-      rg.addColorStop(0, `rgba(${p.c[0]},${p.c[1]},${p.c[2]},${(alpha * p.a).toFixed(3)})`);
-      rg.addColorStop(0.55, `rgba(${p.c[0]},${p.c[1]},${p.c[2]},${(alpha * p.a * 0.42).toFixed(3)})`);
-      rg.addColorStop(1, `rgba(${p.c[0]},${p.c[1]},${p.c[2]},0)`);
-      ctx.fillStyle = rg;
-      ctx.fillRect(-1, -1, 2, 2);
-      ctx.restore();
+    const N = mobile ? 42 : 64;
+    const pts = [];
+    for (let j = 0; j <= N; j++) {
+      const u = j / N;
+      const env = Math.pow(Math.sin(u * Math.PI), 1.35);
+      const v = u * 5.2 - phase * 2.1;
+      const y = cy + (0.18 * Math.sin(v) + 0.08 * Math.sin(v * 1.55 + phase * 1.1)) * spanH * env;
+      const sp = 0.52 * spanH * env * (0.46 + 0.54 * Math.cos(3.4 * u - phase * 1.55 + 0.35));
+      const bend = 0.14 * spanH * env * Math.sin(v + phase * 0.8);
+      pts.push([cx + (u - 0.5) * spanW, y, sp, bend]);
     }
+    const trace = (a, lw, col, al) => {
+      ctx.strokeStyle = col;
+      ctx.lineWidth = lw;
+      ctx.globalAlpha = al;
+      ctx.beginPath();
+      for (let i = 0; i < pts.length; i++) {
+        const [X, Y, S, B] = pts[i];
+        const yy = Y + a * S + B * (1 - a * a);
+        if (i === 0) ctx.moveTo(X, yy);
+        else ctx.lineTo(X, yy);
+      }
+      ctx.stroke();
+    };
 
-    // 3 道流动的丝绸流云曲线
+    ctx.save();
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    const ribbons = [
-      { span: 1.18, amp: 0.15, freq: 2.5, oy: -0.06, w: 2.6, glow: 12, sp: 1.8, ph: 0.0, col: isLight ? [56, 152, 255] : [56, 189, 248], a: 0.82 },
-      { span: 1.02, amp: 0.13, freq: 2.9, oy: 0.05, w: 2.0, glow: 10, sp: 1.5, ph: 2.1, col: isLight ? [37, 99, 235] : [224, 242, 254], a: 0.72 },
-      { span: 0.88, amp: 0.11, freq: 3.3, oy: 0.0, w: 1.5, glow: 8, sp: 2.2, ph: 4.0, col: isLight ? [129, 140, 248] : [165, 180, 252], a: 0.62 }
-    ];
-    for (const r of ribbons) {
-      const half = base * r.span * 0.82;
-      const g = ctx.createLinearGradient(-half, 0, half, 0);
-      g.addColorStop(0, `rgba(${r.col[0]},${r.col[1]},${r.col[2]},0)`);
-      g.addColorStop(0.28, `rgba(${r.col[0]},${r.col[1]},${r.col[2]},${(alpha * r.a * 0.7).toFixed(3)})`);
-      g.addColorStop(0.5, `rgba(${isLight ? 255 : 248},${isLight ? 255 : 252},255,${(alpha * (isLight ? 0.92 : 0.95)).toFixed(3)})`);
-      g.addColorStop(0.72, `rgba(${r.col[0]},${r.col[1]},${r.col[2]},${(alpha * r.a * 0.7).toFixed(3)})`);
-      g.addColorStop(1, `rgba(${r.col[0]},${r.col[1]},${r.col[2]},0)`);
 
-      const traceRibbon = () => {
-        ctx.beginPath();
-        const segs = 36;
-        for (let i = 0; i <= segs; i++) {
-          const t = i / segs;
-          const x = -half + t * half * 2;
-          const env = Math.sin(t * Math.PI);
-          const y = (r.oy + Math.sin(t * Math.PI * r.freq - phase * r.sp + r.ph) * r.amp + Math.cos(t * Math.PI * 1.4 + phase * 1.1) * 0.04) * base * (0.45 + 0.55 * env);
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        }
-      };
+    // 8 层柔和彩虹弥散雾晕
+    for (let j = 8; j >= 1; j--) {
+      trace(0, spanH * j * 0.095, stops, alpha * (isLight ? 0.046 : 0.058) * (1 - j * 0.085));
+    }
 
-      traceRibbon();
-      ctx.strokeStyle = g;
-      ctx.lineWidth = r.glow;
-      ctx.globalAlpha = 0.16;
-      ctx.stroke();
+    // 38 道丝绸感抽象彩光细丝
+    const strands = 38;
+    for (let i = 0; i <= strands; i++) {
+      const a = (i / strands) * 2 - 1;
+      const wStr = (isLight ? 1.05 : 1.15) + (i % 4) * 0.22;
+      trace(
+        a,
+        wStr,
+        stops,
+        alpha * (isLight ? 0.26 : 0.34) * (0.42 + 0.58 * (1 - a * a)) * (0.72 + 0.28 * Math.cos(5.2 * a - phase * 2.6))
+      );
+    }
 
-      traceRibbon();
-      ctx.lineWidth = r.w;
-      ctx.globalAlpha = 1;
-      ctx.stroke();
+    // 3 道贯穿核心的柔白光丝
+    for (let j = 0; j < 3; j++) {
+      const a = 0.78 * Math.sin(phase * 1.9 + j * 2.09);
+      const wGrad = ctx.createLinearGradient(cx - spanW * 0.5, cy, cx + spanW * 0.5, cy);
+      wGrad.addColorStop(0, "rgba(255,255,255,0)");
+      wGrad.addColorStop(0.5, `rgba(255,255,255,${(alpha * (isLight ? 0.52 : 0.72)).toFixed(3)})`);
+      wGrad.addColorStop(1, "rgba(255,255,255,0)");
+      trace(a, 1.25, wGrad, 1);
     }
 
     ctx.restore();
@@ -1492,8 +1506,8 @@
           veilCtx.fillRect(0, 0, w, h);
         }
         const lightTone = (rgb[0] + rgb[1] + rgb[2]) / 765;
-        const cloudA = (1 - smoothstep(u)) * 0.85;
-        drawFlowCloud(veilCtx, w, h, w * 0.5, h * 0.5 - u * 16, 1 + u * 0.28, cloudA, u * 2.4, lightTone);
+        const cloudA = (1 - smoothstep(u)) * 0.92;
+        drawPrismCloud(veilCtx, w, h, w * 0.5, h * 0.5 - u * 16, 1 + u * 0.24, cloudA, u * 2.4, lightTone);
         if (!revealed && u >= 0.18) {
           revealed = true;
           mainEl?.classList.add("is-in");
@@ -1591,8 +1605,8 @@
       const lineAlpha = (1 - smoothstep((u - 0.30) / 0.35)) * Math.min(1, u * 6 + 0.55);
       drawBottomLine(veilCtx, w, lineY, lineHalf, lineAlpha, lift * 5.5, u * 4.6, lightTone);
 
-      const bloom = easeInOutCubic(clamp01((u - 0.24) / 0.42));
-      drawFlowCloud(veilCtx, w, h, w * 0.5, h * 0.5, 0.72 + 0.28 * bloom, bloom, u * 4.2, lightTone);
+      const bloom = easeInOutCubic(clamp01((u - 0.22) / 0.44));
+      drawPrismCloud(veilCtx, w, h, w * 0.5, h * 0.5, 0.78 + 0.24 * bloom, bloom, u * 3.6, lightTone);
 
       if (u < 1) {
         veilRAF = requestAnimationFrame(stepLeave);
