@@ -4,13 +4,13 @@
 
 - 预览：https://kangjunshu.github.io/yuye-studio/
 - 53 件透明底真实器材图位于 `assets/gear/`（共 2.1 MB）
-- 使用本地托管的官方 GSAP 3.12.7（`gsap`、`ScrollTrigger`、`Flip`、`Draggable`、`Observer`）
+- 使用本地托管的官方 GSAP 3.13.0（`gsap`、`ScrollTrigger`、`Flip`、`Draggable`、`Observer`、`MorphSVGPlugin`、`DrawSVGPlugin`、`InertiaPlugin`）
 
 ## 核心动效
 
 - **器材 3D 展台**：流光光环画布 `#aura`、镜面地板倒影、微 3D 悬停倾斜、GSAP `Flip` 全景阵列切换、`macOS Dock` 放大缩略条、`⌘K` 检索定位
-- **作品抛物线 3D 扇面**：参考 `gsap.com/showcase`，随 `ScrollTrigger` 扇形展开，带环境色彩弥散交叉淡入、背景反向巨字视差与拖拽/横向滚轮速度倾斜
-- **3D LUT 色彩空间晶格立方体**：无图、无色块，216 个 RGB 晶格顶点随预设参数实时物理形变与旋转，可自由拖拽把玩
+- **作品水平光圈快门序列**：保留环境色彩弥散与反向巨字视差，取消弧形扇面；居中画幅完整展开 16:9，两侧水平收窄为光圈切片，支持 `Draggable` + `InertiaPlugin` 惯性拖拽、速度倾斜与片内视差
+- **长虹玻璃光学棱镜调色台**：无图、无色块；有机流体光场叠加竖向长虹玻璃与指针光学透镜，配合 `DrawSVGPlugin` 入场描边与 `MorphSVGPlugin` 实时形变色调曲线；右侧预设列表纯单色极简排版
 
 ## 更新数据
 

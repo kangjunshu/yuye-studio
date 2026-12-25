@@ -4,7 +4,7 @@
   const DATA = window.YUYE_STUDIO;
   if (!DATA || typeof window.gsap === "undefined") return;
 
-  gsap.registerPlugin(ScrollTrigger, Flip, Draggable, Observer);
+  gsap.registerPlugin(ScrollTrigger, Flip, Draggable, Observer, MorphSVGPlugin, DrawSVGPlugin, InertiaPlugin);
   gsap.config({ nullTargetWarn: false });
 
   const root = document.documentElement;
@@ -568,7 +568,7 @@
 
   loadCategory(DATA.gearCategories[0], false, 0);
 
-  // === 4. 作品：GSAP Showreel 式抛物线 3D 弧形扇面 + 环境色彩弥散 ===
+  // === 4. 作品：水平光圈快门序列 + 环境色彩弥散 + GSAP Inertia 惯性拖拽 ===
   const filmStage = $("#film-stage");
   const filmTrack = $("#film-track");
   const filmLink = $("#film-link");
@@ -591,9 +591,12 @@
 
   const filmCards = $$(".film-card", filmTrack);
   const filmImgs = filmCards.map((c) => c.querySelector("img"));
-  let fPos = 0, fTarget = 0, fActiveIdx = -1, fDragMoved = false, fSkew = 0, fDirty = true;
-  let fStepX = 440, fSpread = reduce ? 1 : 0.62, ambToggle = false;
-  let fSpreadObj = { v: fSpread };
+  let fPos = 0, fTarget = 0, fActiveIdx = -1, fDragMoved = false, fDragging = false;
+  let fSkew = 0, fDirty = true, fGlideTween = null;
+  let fCardW = 540, fStepDrag = 320, ambToggle = false;
+  const fTilt = { rx: 0, ry: 0 };
+  const fTiltRX = gsap.quickTo(fTilt, "rx", { duration: 0.55, ease: "power3.out", onUpdate: () => { fDirty = true; } });
+  const fTiltRY = gsap.quickTo(fTilt, "ry", { duration: 0.55, ease: "power3.out", onUpdate: () => { fDirty = true; } });
 
   // 轻柔的 ScrollTrigger 退场层次（仅在 3D 展台模式下启用）
   if (!reduce) {
@@ -609,18 +612,18 @@
         onLeaveBack: () => { if (!isGrid) gsap.set(gearStage, { scale: 1, opacity: 1 }); }
       }
     });
-    // 作品扇面随滚动物理展开
-    gsap.to(fSpreadObj, {
-      v: 1,
-      ease: "power3.out",
-      scrollTrigger: {
-        trigger: "#works",
-        start: "top 92%",
-        end: "top 52%",
-        scrub: 0.25,
-        onUpdate: () => { fSpread = fSpreadObj.v; fDirty = true; }
+    // 作品水平快门入场
+    gsap.fromTo(
+      filmStage,
+      { opacity: 0, y: 24 },
+      {
+        opacity: 1,
+        y: 0,
+        duration: 0.75,
+        ease: "power3.out",
+        scrollTrigger: { trigger: "#works", start: "top 82%", once: true }
       }
-    });
+    );
     // 背景巨字反向视差
     gsap.to(worksBgTitle, {
       yPercent: -14,
@@ -634,8 +637,26 @@
     });
   }
 
+  if (!reduce && finePointer) {
+    filmStage.addEventListener("pointermove", (e) => {
+      if (fDragging) return;
+      const r = filmStage.getBoundingClientRect();
+      const nx = (e.clientX - r.left) / r.width - 0.5;
+      const ny = (e.clientY - r.top) / r.height - 0.5;
+      fTiltRY(nx * 9);
+      fTiltRX(-ny * 7);
+    });
+    filmStage.addEventListener("pointerleave", () => {
+      fTiltRX(0);
+      fTiltRY(0);
+    });
+  }
+
   function measureFilm() {
-    fStepX = innerWidth < 700 ? Math.max(215, innerWidth * 0.62) : Math.min(440, innerWidth * 0.32);
+    fCardW = filmCards[0]?.offsetWidth || Math.min(660, Math.max(300, innerWidth * 0.46));
+    const sliceRatio = innerWidth < 700 ? 0.44 : 0.34;
+    const gap = innerWidth < 700 ? 14 : 24;
+    fStepDrag = fCardW * sliceRatio + gap + 90;
     fDirty = true;
   }
   measureFilm();
@@ -668,48 +689,90 @@
   ambA.classList.add("is-on");
   setFilmCaption(0);
 
-  gsap.ticker.add(() => {
-    const prev = fPos;
-    if (fPos !== fTarget) {
-      fPos += (fTarget - fPos) * (reduce ? 1 : 0.12);
-      if (Math.abs(fTarget - fPos) < 0.0005) fPos = fTarget;
-    }
-    const moved = Math.abs(fPos - prev) > 0.0001;
-    if (!moved && !fDirty && fSkew === 0) return;
-    fDirty = false;
+  function glideFilmTo(target) {
+    if (fGlideTween) fGlideTween.kill();
+    const proxy = { v: fPos };
+    fTarget = target;
+    fGlideTween = gsap.to(proxy, {
+      v: target,
+      duration: reduce ? 0 : 0.72,
+      ease: "power3.out",
+      onUpdate: () => {
+        fPos = proxy.v;
+        fDirty = true;
+      },
+      onComplete: () => {
+        fPos = target;
+        fGlideTween = null;
+        fDirty = true;
+      }
+    });
+  }
 
-    const vel = (fPos - prev) * 16;
-    if (!reduce) {
-      if (Math.abs(vel) > 0.02) fSkew = gsap.utils.clamp(-4, 4, -vel * 4.2);
-      else fSkew = Math.abs(fSkew) > 0.02 ? fSkew * 0.82 : 0;
-    }
-
+  let fPrevPos = fPos;
+  function renderFilmFrame() {
     const mobile = innerWidth < 700;
+    const gap = mobile ? 14 : 24;
+    const sliceVis = fCardW * (mobile ? 0.44 : 0.34);
+    const firstStep = fCardW * 0.5 + gap + sliceVis * 0.5;
+    const outerStep = sliceVis + gap;
     const half = wCount / 2;
     const activeIdx = mod(Math.round(fPos), wCount);
+    const maxInsetX = mobile ? 28 : 33;
+
     for (let i = 0; i < wCount; i++) {
       const c = filmCards[i];
-      let d = mod(i - fPos + half, wCount) - half;
+      const d = mod(i - fPos + half, wCount) - half;
       const absD = Math.abs(d);
-      if (absD > 2.6) { c.style.visibility = "hidden"; continue; }
+      if (absD > 3.1) { c.style.visibility = "hidden"; continue; }
       c.style.visibility = "visible";
-      const ds = d * fSpread;
-      const focus = Math.exp(-(absD * absD) * 1.12);
-      const tx = ds * fStepX;
-      const ty = ds * ds * (mobile ? 32 : 52);
-      const rz = reduce ? 0 : ds * (mobile ? 7.5 : 10.5);
-      const ry = reduce ? 0 : -gsap.utils.clamp(-2, 2, ds) * 15;
-      const sc = (0.72 + 0.34 * focus) * (0.9 + 0.1 * fSpread);
-      const op = gsap.utils.clamp(0, 1, 0.30 + 0.70 * focus);
-      c.style.transform = `translate3d(calc(-50% + ${tx.toFixed(1)}px), calc(-50% + ${ty.toFixed(1)}px), 0) perspective(1200px) rotateY(${ry.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg) skewX(${fSkew.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
+
+      const sgn = Math.sign(d);
+      const tx = sgn * (Math.min(absD, 1) * firstStep + Math.max(0, absD - 1) * outerStep);
+      const focus = Math.exp(-(absD * absD) * 2.15);
+      const insetX = (1 - focus) * maxInsetX;
+      const insetY = (1 - focus) * 5.5;
+      const rad = 12 + 4 * focus;
+      const sc = 0.9 + 0.1 * focus;
+      const op = gsap.utils.clamp(0, 1, 0.45 + 0.55 * focus);
+
+      c.style.clipPath = `inset(${insetY.toFixed(2)}% ${insetX.toFixed(2)}% ${insetY.toFixed(2)}% ${insetX.toFixed(2)}% round ${rad.toFixed(1)}px)`;
+      const isCenter = i === activeIdx && absD < 0.35;
+      const tiltPart = isCenter && !reduce && finePointer && (Math.abs(fTilt.rx) > 0.02 || Math.abs(fTilt.ry) > 0.02)
+        ? ` perspective(1200px) rotateY(${fTilt.ry.toFixed(2)}deg) rotateX(${fTilt.rx.toFixed(2)}deg)`
+        : "";
+      c.style.transform = `translate3d(calc(-50% + ${tx.toFixed(1)}px), -50%, 0)${tiltPart} skewX(${fSkew.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
       c.style.opacity = op.toFixed(3);
       c.style.zIndex = String(Math.round(focus * 100));
-      if (!reduce && filmImgs[i]) {
-        filmImgs[i].style.transform = `translate3d(${(-gsap.utils.clamp(-2, 2, d) * 18).toFixed(1)}px,0,0) scale(1.08)`;
+
+      const img = filmImgs[i];
+      if (img) {
+        if (!reduce) {
+          img.style.transform = `translate3d(${(-gsap.utils.clamp(-2, 2, d) * 32).toFixed(1)}px, 0, 0) scale(1.12)`;
+        }
+        img.style.filter = absD < 0.08
+          ? "none"
+          : `saturate(${(0.28 + 0.72 * focus).toFixed(2)}) brightness(${(0.54 + 0.46 * focus).toFixed(2)})`;
       }
     }
     setFilmCaption(activeIdx);
+  }
+
+  gsap.ticker.add(() => {
+    const vel = (fPos - fPrevPos) * 16;
+    fPrevPos = fPos;
+    const moved = Math.abs(vel) > 0.002;
+    if (!moved && !fDirty && fSkew === 0) return;
+    fDirty = false;
+
+    if (!reduce) {
+      if (Math.abs(vel) > 0.04) fSkew = gsap.utils.clamp(-4.5, 4.5, -vel * 4.5);
+      else fSkew = Math.abs(fSkew) > 0.02 ? fSkew * 0.82 : 0;
+    }
+    renderFilmFrame();
   });
+
+  renderFilmFrame();
 
   const filmProxy = document.createElement("div");
   let fStartPos = 0;
@@ -717,21 +780,61 @@
     type: "x",
     trigger: filmStage,
     minimumMovement: 4,
-    onPress() { fStartPos = fTarget; fDragMoved = false; filmStage.classList.add("is-dragging"); },
-    onDrag() { if (Math.abs(this.x) > 5) fDragMoved = true; fTarget = fStartPos - this.x / fStepX; },
-    onRelease() { filmStage.classList.remove("is-dragging"); fTarget = Math.round(fTarget); gsap.set(filmProxy, { x: 0 }); }
+    inertia: true,
+    dragResistance: 0.08,
+    snap: (v) => Math.round(v / fStepDrag) * fStepDrag,
+    onPress() {
+      if (fGlideTween) { fGlideTween.kill(); fGlideTween = null; }
+      fStartPos = fPos;
+      fDragging = true;
+      fDragMoved = false;
+      fTiltRX(0); fTiltRY(0);
+      gsap.set(filmProxy, { x: 0 });
+      filmStage.classList.add("is-dragging");
+    },
+    onDrag() {
+      if (Math.abs(this.x) > 5) fDragMoved = true;
+      fPos = fTarget = fStartPos - this.x / fStepDrag;
+      fDirty = true;
+    },
+    onThrowUpdate() {
+      fPos = fTarget = fStartPos - this.x / fStepDrag;
+      fDirty = true;
+    },
+    onDragEnd() {
+      fDragging = false;
+      filmStage.classList.remove("is-dragging");
+    },
+    onThrowComplete() {
+      fDragging = false;
+      filmStage.classList.remove("is-dragging");
+      fPos = fTarget = Math.round(fPos);
+      gsap.set(filmProxy, { x: 0 });
+      fDirty = true;
+    },
+    onRelease() {
+      if (!this.isThrowing) {
+        fDragging = false;
+        filmStage.classList.remove("is-dragging");
+        glideFilmTo(Math.round(fPos));
+      }
+    }
   });
+
   Observer.create({
     target: filmStage,
     type: "wheel",
     onWheel: (self) => {
       if (Math.abs(self.deltaX) > Math.abs(self.deltaY) && Math.abs(self.deltaX) > 2) {
-        fTarget += self.deltaX / (fStepX * 0.9);
+        if (fGlideTween) { fGlideTween.kill(); fGlideTween = null; }
+        fPos = fTarget = fPos + self.deltaX / (fStepDrag * 0.85);
+        fDirty = true;
         clearTimeout(filmStage._t);
-        filmStage._t = setTimeout(() => { fTarget = Math.round(fTarget); }, 130);
+        filmStage._t = setTimeout(() => { glideFilmTo(Math.round(fPos)); }, 130);
       }
     }
   });
+
   filmCards.forEach((el, i) => {
     el.addEventListener("click", (e) => {
       if (fDragMoved) { e.preventDefault(); return; }
@@ -739,204 +842,162 @@
       const d = mod(i - fPos + half, wCount) - half;
       if (Math.abs(d) > 0.35) {
         e.preventDefault();
-        fTarget = Math.round(fPos + d);
+        glideFilmTo(Math.round(fPos + d));
       }
     });
   });
 
-  // === 5. 调色：无图、无色块 · 交互式 3D LUT 色彩空间晶格立方体 ===
-  const lutStage = $("#lut-cube-stage");
-  const lutMesh = $("#lut-mesh");
-  const lutCanvas = $("#lut-cube");
-  const lutCubeName = $("#lut-cube-name");
+  // === 5. 调色：无图、无色块 · 长虹玻璃光学棱镜 + GSAP MorphSVG/DrawSVG 实时曲线 + 纯单色列表 ===
+  const lutStage = $("#lut-prism-stage");
+  const lutAuraField = $("#lut-aura-field");
+  const lutBlobs = [
+    $(".lut-blob.b1", lutStage),
+    $(".lut-blob.b2", lutStage),
+    $(".lut-blob.b3", lutStage)
+  ];
+  const lutLens = $("#lut-lens");
+  const curveMain = $("#curve-main");
+  const curveSub = $("#curve-sub");
+  const curveGlow = $("#curve-glow");
+  const ptBlack = $("#pt-black");
+  const ptWhite = $("#pt-white");
+  const lutPrismName = $("#lut-prism-name");
   const lutList = $("#lut-list");
-  const ctx = lutCanvas ? lutCanvas.getContext("2d") : null;
 
-  const lutState = {
-    lr: DATA.luts[0].lift[0], lg: DATA.luts[0].lift[1], lb: DATA.luts[0].lift[2],
-    mr: DATA.luts[0].gamma[0], mg: DATA.luts[0].gamma[1], mb: DATA.luts[0].gamma[2],
-    hr: DATA.luts[0].gain[0], hg: DATA.luts[0].gain[1], hb: DATA.luts[0].gain[2],
-    sat: DATA.luts[0].sat, contrast: DATA.luts[0].contrast, twist: DATA.luts[0].twist
-  };
-
-  let yaw = 0.62, pitch = -0.34, velYaw = 0, velPitch = 0, lutDragging = false, lutVisible = false;
-  let cW = 0, cH = 0, cDpr = 1;
-
-  function resizeLutCanvas() {
-    if (!lutCanvas) return;
-    cDpr = Math.min(devicePixelRatio || 1, 1.5);
-    cW = lutCanvas.offsetWidth || 480;
-    cH = lutCanvas.offsetHeight || 420;
-    lutCanvas.width = Math.round(cW * cDpr);
-    lutCanvas.height = Math.round(cH * cDpr);
-    ctx.setTransform(cDpr, 0, 0, cDpr, 0, 0);
+  function hexToRGB(hex) {
+    const clean = hex.replace("#", "");
+    const n = parseInt(clean, 16);
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
   }
-  resizeLutCanvas();
-  addEventListener("resize", resizeLutCanvas);
+  const blobRGB = DATA.luts[0].mesh.map(hexToRGB);
+  lutBlobs.forEach((el, i) => {
+    if (!el) return;
+    const c = blobRGB[i];
+    el.style.setProperty("--c", `rgb(${c.r},${c.g},${c.b})`);
+  });
 
-  // 预生成 6×6×6 = 216 色彩空间晶格顶点
-  const N = 6;
-  const lattice = [];
-  for (let r = 0; r < N; r++) {
-    for (let g = 0; g < N; g++) {
-      for (let b = 0; b < N; b++) {
-        lattice.push({ r: r / (N - 1), g: g / (N - 1), b: b / (N - 1) });
-      }
-    }
-  }
-  const idx3 = (r, g, b) => r * N * N + g * N + b;
-
-  function transformRGB(r, g, b) {
-    const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    let nr = luma + (r - luma) * lutState.sat;
-    let ng = luma + (g - luma) * lutState.sat;
-    let nb = luma + (b - luma) * lutState.sat;
-    nr = (nr - 0.5) * lutState.contrast + 0.5;
-    ng = (ng - 0.5) * lutState.contrast + 0.5;
-    nb = (nb - 0.5) * lutState.contrast + 0.5;
-    nr = Math.pow(Math.max(0.001, Math.min(1, nr * lutState.hr + lutState.lr * (1 - nr))), 1 / lutState.mr);
-    ng = Math.pow(Math.max(0.001, Math.min(1, ng * lutState.hg + lutState.lg * (1 - ng))), 1 / lutState.mg);
-    nb = Math.pow(Math.max(0.001, Math.min(1, nb * lutState.hb + lutState.lb * (1 - nb))), 1 / lutState.mb);
-    // 微妙 S 型非线性扭曲（呈现 3D LUT 曲线张力）
-    const tw = lutState.twist * Math.sin((nr + ng + nb) * Math.PI * 0.6);
-    nr = Math.max(0, Math.min(1, nr + tw * 0.16));
-    nb = Math.max(0, Math.min(1, nb - tw * 0.16));
-    return [nr, ng, nb];
-  }
-
-  function renderLutCube(_, deltaMS) {
-    if (!ctx || (!lutVisible && !lutDragging) || document.hidden) return;
-    const dt = Math.min(0.05, deltaMS / 1000);
-    if (!lutDragging) {
-      if (!reduce) yaw += 0.2 * dt;
-      yaw += velYaw * dt;
-      pitch = gsap.utils.clamp(-0.95, 0.95, pitch + velPitch * dt);
-      velYaw *= Math.exp(-dt * 4);
-      velPitch *= Math.exp(-dt * 4);
-    }
-
-    ctx.clearRect(0, 0, cW, cH);
-    const scale = Math.min(cW, cH) * 0.44;
-    const cx = cW * 0.5;
-    const cy = cH * 0.5;
-    const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
-    const cosX = Math.cos(pitch), sinX = Math.sin(pitch);
-
-    const pts = lattice.map((v) => {
-      const [cr, cg, cb] = transformRGB(v.r, v.g, v.b);
-      let x = (cr - 0.5) * 1.05;
-      let y = (0.5 - cg) * 1.05;
-      let z = (cb - 0.5) * 1.05;
-      const x1 = x * cosY - z * sinY;
-      const z1 = x * sinY + z * cosY;
-      const y2 = y * cosX - z1 * sinX;
-      const z2 = y * sinX + z1 * cosX;
-      const fov = 2.65 / (2.65 + z2);
-      return {
-        x: cx + x1 * scale * fov,
-        y: cy + y2 * scale * fov,
-        z: z2,
-        fov,
-        r: Math.round(cr * 255),
-        g: Math.round(cg * 255),
-        b: Math.round(cb * 255)
-      };
+  // 有机流体光斑缓动（离开视口自动暂停）
+  const blobTweens = [];
+  if (!reduce) {
+    const drifts = [
+      { x: 34, y: 26, scale: 1.08, duration: 7.4 },
+      { x: -30, y: 34, scale: 1.12, duration: 8.6 },
+      { x: 26, y: -28, scale: 1.06, duration: 9.2 }
+    ];
+    lutBlobs.forEach((el, i) => {
+      if (!el) return;
+      const d = drifts[i];
+      const tw = gsap.to(el, {
+        x: d.x,
+        y: d.y,
+        scale: d.scale,
+        duration: d.duration,
+        ease: "sine.inOut",
+        yoyo: true,
+        repeat: -1,
+        paused: true
+      });
+      blobTweens.push(tw);
+    });
+    ScrollTrigger.create({
+      trigger: "#luts",
+      start: "top bottom",
+      end: "bottom top",
+      onToggle: (self) => blobTweens.forEach((tw) => (self.isActive ? tw.play() : tw.pause()))
     });
 
-    // 绘制外层 12 条细微晶格线框
-    const wireAlpha = isDark() ? 0.14 : 0.18;
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = isDark() ? `rgba(255,255,255,${wireAlpha})` : `rgba(17,22,29,${wireAlpha})`;
-    const drawEdgeLine = (fn) => {
-      ctx.beginPath();
-      for (let k = 0; k < N; k++) {
-        const p = pts[fn(k)];
-        if (k === 0) ctx.moveTo(p.x, p.y);
-        else ctx.lineTo(p.x, p.y);
+    // DrawSVG 曲线入场描边
+    gsap.fromTo(
+      [curveMain, curveSub, curveGlow],
+      { drawSVG: "0%" },
+      {
+        drawSVG: "100%",
+        duration: 1.05,
+        stagger: 0.08,
+        ease: "power3.out",
+        scrollTrigger: { trigger: "#luts", start: "top 78%", once: true }
       }
-      ctx.stroke();
-    };
-    for (const a of [0, N - 1]) {
-      for (const b of [0, N - 1]) {
-        drawEdgeLine((k) => idx3(k, a, b));
-        drawEdgeLine((k) => idx3(a, k, b));
-        drawEdgeLine((k) => idx3(a, b, k));
-      }
-    }
-
-    // 深度排序绘制 216 枚发光色彩节点
-    const sorted = pts.slice().sort((a, b) => b.z - a.z);
-    for (const p of sorted) {
-      const depth = gsap.utils.clamp(0.28, 1, (1.1 - p.z) * 0.62);
-      const rad = (2.1 + 1.8 * p.fov) * (0.65 + 0.35 * depth);
-      ctx.fillStyle = `rgba(${p.r},${p.g},${p.b},${depth.toFixed(2)})`;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    );
   }
-  gsap.ticker.add(renderLutCube);
 
-  ScrollTrigger.create({
-    trigger: "#luts",
-    start: "top bottom",
-    end: "bottom top",
-    onToggle: (self) => { lutVisible = self.isActive; if (lutVisible) renderLutCube(0, 16); }
-  });
+  // 指针光学透镜与光场微视差
+  if (!reduce && finePointer && lutStage && lutLens && lutAuraField) {
+    const lensX = gsap.quickTo(lutLens, "x", { duration: 0.45, ease: "power3.out" });
+    const lensY = gsap.quickTo(lutLens, "y", { duration: 0.45, ease: "power3.out" });
+    const fieldX = gsap.quickTo(lutAuraField, "x", { duration: 0.9, ease: "power3.out" });
+    const fieldY = gsap.quickTo(lutAuraField, "y", { duration: 0.9, ease: "power3.out" });
+    lutStage.addEventListener("pointermove", (e) => {
+      const r = lutStage.getBoundingClientRect();
+      const px = e.clientX - r.left;
+      const py = e.clientY - r.top;
+      lensX(px);
+      lensY(py);
+      fieldX((px / r.width - 0.5) * 32);
+      fieldY((py / r.height - 0.5) * 24);
+    });
+    lutStage.addEventListener("pointerleave", () => {
+      fieldX(0);
+      fieldY(0);
+    });
+  }
 
-  // 拖拽自由旋转 3D LUT 晶格立方体
-  const lutProxy = document.createElement("div");
-  let lastLX = 0, lastLY = 0;
-  Draggable.create(lutProxy, {
-    type: "x,y",
-    trigger: lutStage,
-    onPress() {
-      lutDragging = true;
-      lutStage.classList.add("is-dragging");
-      lastLX = this.x; lastLY = this.y;
-      velYaw = 0; velPitch = 0;
-    },
-    onDrag() {
-      const dx = this.x - lastLX;
-      const dy = this.y - lastLY;
-      lastLX = this.x; lastLY = this.y;
-      yaw += dx * 0.009;
-      pitch = gsap.utils.clamp(-0.95, 0.95, pitch + dy * 0.009);
-      velYaw = dx * 0.16;
-      velPitch = dy * 0.12;
-      renderLutCube(0, 16);
-    },
-    onRelease() {
-      lutDragging = false;
-      lutStage.classList.remove("is-dragging");
-      gsap.set(lutProxy, { x: 0, y: 0 });
+  function applyLut(lut, instant = false) {
+    const dur = instant || reduce ? 0 : 0.72;
+    const prevName = lutPrismName.textContent;
+    lutPrismName.textContent = lut.name;
+    if (!instant && !reduce && prevName !== lut.name) {
+      gsap.fromTo(lutPrismName, { y: 6, opacity: 0.25 }, { y: 0, opacity: 1, duration: 0.35, ease: "power3.out", overwrite: true });
     }
-  });
-
-  function applyLut(lut) {
-    lutCubeName.textContent = lut.name;
     $$(".lut-row", lutList).forEach((el) => el.classList.toggle("is-active", el.dataset.id === lut.id));
-    lutMesh.style.setProperty("--c1", lut.mesh[0]);
-    lutMesh.style.setProperty("--c2", lut.mesh[1]);
-    lutMesh.style.setProperty("--c3", lut.mesh[2]);
-    gsap.to(lutState, {
-      lr: lut.lift[0], lg: lut.lift[1], lb: lut.lift[2],
-      mr: lut.gamma[0], mg: lut.gamma[1], mb: lut.gamma[2],
-      hr: lut.gain[0], hg: lut.gain[1], hb: lut.gain[2],
-      sat: lut.sat, contrast: lut.contrast, twist: lut.twist,
-      duration: reduce ? 0 : 0.85,
-      ease: "power3.out",
-      overwrite: true,
-      onUpdate: () => { if (lutVisible) renderLutCube(0, 16); }
+
+    // 平滑插值三团流体光斑 RGB
+    lutBlobs.forEach((el, i) => {
+      if (!el) return;
+      const target = hexToRGB(lut.mesh[i]);
+      const cur = blobRGB[i];
+      if (instant || reduce) {
+        cur.r = target.r; cur.g = target.g; cur.b = target.b;
+        el.style.setProperty("--c", `rgb(${cur.r},${cur.g},${cur.b})`);
+      } else {
+        gsap.to(cur, {
+          r: target.r,
+          g: target.g,
+          b: target.b,
+          duration: 0.75,
+          ease: "power2.out",
+          overwrite: true,
+          onUpdate: () => {
+            el.style.setProperty("--c", `rgb(${Math.round(cur.r)},${Math.round(cur.g)},${Math.round(cur.b)})`);
+          }
+        });
+      }
     });
-    velYaw += 0.45;
+
+    // GSAP MorphSVGPlugin 实时形变色调曲线
+    if (instant || reduce) {
+      curveMain.setAttribute("d", lut.curve);
+      curveGlow.setAttribute("d", lut.curve);
+      curveGlow.style.stroke = lut.mesh[2];
+      curveSub.setAttribute("d", lut.subCurve);
+      curveSub.style.stroke = lut.mesh[1];
+      ptBlack.setAttribute("cx", lut.pts[0][0]);
+      ptBlack.setAttribute("cy", lut.pts[0][1]);
+      ptWhite.setAttribute("cx", lut.pts[1][0]);
+      ptWhite.setAttribute("cy", lut.pts[1][1]);
+    } else {
+      gsap.to(curveMain, { morphSVG: lut.curve, duration: dur, ease: "power3.inOut", overwrite: "auto" });
+      gsap.to(curveGlow, { morphSVG: lut.curve, stroke: lut.mesh[2], duration: dur, ease: "power3.inOut", overwrite: "auto" });
+      gsap.to(curveSub, { morphSVG: lut.subCurve, stroke: lut.mesh[1], duration: dur + 0.06, ease: "power3.inOut", overwrite: "auto" });
+      gsap.to(ptBlack, { attr: { cx: lut.pts[0][0], cy: lut.pts[0][1] }, duration: dur, ease: "power3.inOut", overwrite: true });
+      gsap.to(ptWhite, { attr: { cx: lut.pts[1][0], cy: lut.pts[1][1] }, duration: dur, ease: "power3.inOut", overwrite: true });
+    }
   }
 
   lutList.innerHTML = DATA.luts
     .map(
       (l, i) => `
       <div class="lut-row${i === 0 ? " is-active" : ""}" data-id="${l.id}" role="listitem">
-        <span class="lut-orb" style="background:${l.orb};color:${l.mesh[1]}"></span>
+        <span class="lut-dot" aria-hidden="true"></span>
         <span class="lut-row-name">${l.name}</span>
         <a href="${l.href}" aria-label="${l.name} .cube">.cube<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
       </div>`
@@ -960,5 +1021,5 @@
     }, true);
   }
 
-  applyLut(DATA.luts[0]);
+  applyLut(DATA.luts[0], true);
 })();
