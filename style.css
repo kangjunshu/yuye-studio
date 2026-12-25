@@ -29,8 +29,10 @@
 }
 
 *{box-sizing:border-box;margin:0;padding:0}
-html{scroll-behavior:smooth;background:var(--paper);scrollbar-width:none}
+html{scroll-behavior:smooth;scroll-snap-type:y mandatory;background:var(--paper);scrollbar-width:none}
+html.no-snap{scroll-snap-type:none}
 html::-webkit-scrollbar{display:none}
+#gear,#works,#luts{min-height:100svh;scroll-snap-align:start;scroll-snap-stop:always}
 body{
   font:400 16px/1.75 DM,var(--cjk);
   color:var(--ink);
@@ -133,7 +135,7 @@ input:focus{border-color:var(--muted)}
 #results a:last-child{border-bottom:0}
 #results small{white-space:nowrap;font-size:13px;color:var(--muted)}
 
-/* === 器材：流光光环画布 + 3D 透明底轮盘 + 镜面地面 + Flip 全景阵列 === */
+/* === 器材：流光光环画布 + Vaso 液态玻璃圆环 + iPhone 三格分类滚轮 + 3D 轮盘 === */
 .showroom{
   position:relative;
   min-height:100svh;
@@ -149,59 +151,136 @@ input:focus{border-color:var(--muted)}
 #aura{
   position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;
 }
-.gear-bg-word{
-  position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);
-  font-size:clamp(160px,29vw,410px);font-weight:700;line-height:1;letter-spacing:.08em;
-  color:color-mix(in srgb,var(--ink) 4%,transparent);
-  pointer-events:none;user-select:none;white-space:nowrap;z-index:1;will-change:transform;
+/* Vaso 液态玻璃圆环 + 保留蓝色高光流光线 */
+.gear-glass-orb{
+  position:absolute;top:48%;left:50%;
+  width:var(--orb-size,400px);height:var(--orb-size,400px);
+  transform:translate(-50%,-50%);
+  border-radius:50%;z-index:2;pointer-events:none;
+  backdrop-filter:url(#vaso-orb) blur(0.4px) saturate(1.38);
+  -webkit-backdrop-filter:blur(10px) saturate(1.38);
+  background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.07),rgba(255,255,255,.01) 54%,rgba(56,152,255,.04) 100%);
+  box-shadow:
+    inset 0 0 0 .75px rgba(255,255,255,.22),
+    inset 2px 2px 2px -1px rgba(255,255,255,.52),
+    inset -2px -2px 2px -1px rgba(56,152,255,.42),
+    0 18px 50px rgba(0,0,0,.32);
+  transition:opacity .4s ease;
 }
+[data-mode=light] .gear-glass-orb{
+  background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.42),rgba(255,255,255,.08) 54%,rgba(33,150,243,.06) 100%);
+  box-shadow:
+    inset 0 0 0 .75px rgba(255,255,255,.72),
+    inset 2px 2px 2px -1px rgba(255,255,255,.92),
+    inset -2px -2px 2px -1px rgba(33,150,243,.32),
+    0 16px 40px rgba(15,35,66,.09);
+}
+.gear-glass-orb::before{
+  content:"";position:absolute;inset:-1px;border-radius:50%;padding:1.5px;pointer-events:none;
+  background:conic-gradient(from 0deg,
+    transparent 0deg,
+    color-mix(in srgb,var(--blue) 75%,transparent) 42deg,
+    rgba(255,255,255,.9) 62deg,
+    color-mix(in srgb,var(--aqua) 80%,transparent) 82deg,
+    transparent 125deg,
+    transparent 210deg,
+    color-mix(in srgb,var(--blue) 55%,transparent) 265deg,
+    transparent 320deg);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+  animation:orb-rim-spin 14s linear infinite;
+}
+@keyframes orb-rim-spin{to{transform:rotate(360deg)}}
+
 .floor-glow{
   position:absolute;left:50%;bottom:21%;width:min(680px,82vw);height:150px;transform:translateX(-50%);
   background:radial-gradient(ellipse 50% 50% at 50% 50%,color-mix(in srgb,var(--ink) 9%,transparent) 0%,color-mix(in srgb,var(--blue) 7%,transparent) 42%,transparent 72%);
   pointer-events:none;z-index:1;transition:opacity .4s;
 }
 .showroom.is-grid .floor-glow,
-.showroom.is-grid .gear-bg-word,
+.showroom.is-grid .gear-glass-orb,
+.showroom.is-grid .gear-loupe,
 .showroom.is-grid .gear-caption,
 .showroom.is-grid .gear-dock-wrap,
 .showroom.is-grid .stage-arrow{opacity:0;pointer-events:none}
 .showroom.is-grid .gear-caption,
 .showroom.is-grid .gear-dock-wrap{display:none}
 
-/* 顶部居中分类 + 阵列切换按钮 */
+/* 顶部居中 iPhone 相机式三格液态玻璃分类滚轮 + 阵列切换按钮 */
 .gear-controls{
   position:relative;z-index:6;display:flex;align-items:center;gap:10px;
   max-width:calc(100% - 28px);
 }
-.gear-tabs{
-  display:inline-flex;align-items:center;gap:2px;padding:4px;border-radius:999px;
-  background:color-mix(in srgb,var(--surface) 78%,transparent);
-  border:1px solid var(--line);
-  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
-  overflow-x:auto;scrollbar-width:none;
+.gear-dial{
+  position:relative;width:228px;height:42px;border-radius:999px;overflow:hidden;
+  cursor:grab;user-select:none;-webkit-user-select:none;touch-action:pan-y;
+  backdrop-filter:url(#vaso-pill) blur(10px) saturate(1.45);
+  -webkit-backdrop-filter:blur(16px) saturate(1.45);
+  background:color-mix(in srgb,var(--surface) 62%,transparent);
+  box-shadow:
+    inset 0 0 0 .75px rgba(255,255,255,.18),
+    inset 1.5px 1.5px 1px -1px rgba(255,255,255,.45),
+    inset -1.5px -1.5px 1px -1px rgba(56,152,255,.28),
+    0 8px 24px rgba(0,0,0,.18);
 }
-.gear-tabs::-webkit-scrollbar{display:none}
+.gear-dial.is-dragging{cursor:grabbing}
+[data-mode=light] .gear-dial{
+  background:color-mix(in srgb,#fff 72%,transparent);
+  box-shadow:
+    inset 0 0 0 .75px rgba(17,22,29,.08),
+    inset 1.5px 1.5px 1px -1px rgba(255,255,255,.95),
+    inset -1.5px -1.5px 1px -1px rgba(33,150,243,.2),
+    0 6px 20px rgba(15,35,66,.08);
+}
+.gear-dial-lens{
+  position:absolute;top:4px;left:50%;width:72px;height:34px;transform:translateX(-50%);
+  border-radius:999px;pointer-events:none;z-index:1;
+  background:color-mix(in srgb,var(--ink) 11%,transparent);
+  box-shadow:
+    inset 0 0 0 .75px color-mix(in srgb,var(--ink) 16%,transparent),
+    inset 0 1px 0 rgba(255,255,255,.35),
+    0 0 14px color-mix(in srgb,var(--blue) 22%,transparent);
+}
+.gear-dial-track{
+  position:relative;z-index:2;width:100%;height:100%;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 18%,#000 82%,transparent 100%);
+  mask-image:linear-gradient(90deg,transparent 0%,#000 18%,#000 82%,transparent 100%);
+}
 .gear-tab{
-  padding:6px 16px;border-radius:999px;font-size:13px;color:var(--muted);
-  white-space:nowrap;flex:none;transition:color .22s,background .22s,box-shadow .22s;
+  position:absolute;top:50%;left:50%;
+  width:72px;height:34px;margin:-17px 0 0 -36px;
+  display:grid;place-items:center;border-radius:999px;
+  font-size:13.5px;color:var(--muted);white-space:nowrap;
+  will-change:transform,opacity;transition:color .22s;
 }
 .gear-tab:hover{color:var(--ink)}
-.gear-tab.is-active{
-  background:var(--ink);color:var(--paper);font-weight:500;
-  box-shadow:0 4px 16px color-mix(in srgb,var(--ink) 18%,transparent);
-}
+.gear-tab.is-active{color:var(--ink);font-weight:500}
 .view-toggle{
-  width:38px;height:38px;flex:none;border-radius:50%;display:grid;place-items:center;
-  background:color-mix(in srgb,var(--surface) 78%,transparent);
-  border:1px solid var(--line);color:var(--muted);
-  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
+  width:42px;height:42px;flex:none;border-radius:50%;display:grid;place-items:center;
+  background:color-mix(in srgb,var(--surface) 62%,transparent);
+  color:var(--muted);
+  backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4);
+  box-shadow:
+    inset 0 0 0 .75px rgba(255,255,255,.18),
+    inset 1.5px 1.5px 1px -1px rgba(255,255,255,.42),
+    inset -1.5px -1.5px 1px -1px rgba(56,152,255,.22),
+    0 6px 18px rgba(0,0,0,.14);
 }
-.view-toggle:hover{color:var(--ink);border-color:color-mix(in srgb,var(--ink) 24%,transparent)}
+[data-mode=light] .view-toggle{
+  background:color-mix(in srgb,#fff 72%,transparent);
+  box-shadow:
+    inset 0 0 0 .75px rgba(17,22,29,.08),
+    inset 1.5px 1.5px 1px -1px rgba(255,255,255,.95),
+    0 4px 14px rgba(15,35,66,.08);
+}
+.view-toggle:hover{color:var(--ink)}
 .view-toggle .ico-orbit{display:none}
 .showroom.is-grid .view-toggle .ico-grid{display:none}
 .showroom.is-grid .view-toggle .ico-orbit{display:block;color:var(--accent)}
 
-/* 3D 轮盘舞台 */
+/* 3D 轮盘舞台 + 液态玻璃放大镜 */
 .gear-stage{
   position:relative;z-index:3;width:100%;flex:1;
   min-height:clamp(330px,49svh,530px);
@@ -210,6 +289,29 @@ input:focus{border-color:var(--muted)}
 }
 .gear-stage.is-dragging{cursor:grabbing}
 .gear-track{position:relative;width:100%;height:100%;min-height:inherit;transform-style:preserve-3d}
+.gear-loupe{
+  position:absolute;top:0;left:0;width:184px;height:184px;margin:-92px 0 0 -92px;
+  border-radius:50%;z-index:5;pointer-events:none;opacity:0;
+  transition:opacity .32s ease;will-change:transform,opacity;
+  background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.14),rgba(255,255,255,.02) 55%,transparent 76%);
+  box-shadow:
+    inset 0 0 0 .75px rgba(255,255,255,.32),
+    inset 2px 2px 1.5px -1px rgba(255,255,255,.72),
+    inset -1.5px -1.5px 1.5px -1px rgba(56,152,255,.45),
+    0 10px 28px rgba(0,0,0,.28);
+}
+[data-mode=light] .gear-loupe{
+  background:radial-gradient(circle at 34% 30%,rgba(255,255,255,.38),rgba(255,255,255,.06) 55%,transparent 76%);
+  box-shadow:
+    inset 0 0 0 .75px rgba(255,255,255,.82),
+    inset 2px 2px 1.5px -1px rgba(255,255,255,.95),
+    inset -1.5px -1.5px 1.5px -1px rgba(33,150,243,.28),
+    0 10px 24px rgba(15,35,66,.12);
+}
+.gear-stage.is-loupe:not(.is-dragging) .gear-loupe{opacity:1;backdrop-filter:url(#vaso-loupe) blur(0.15px) saturate(1.26) contrast(1.04);-webkit-backdrop-filter:blur(0.5px) saturate(1.26)}
+#gear.is-offscreen .gear-glass-orb,
+#gear.is-offscreen .gear-dial{backdrop-filter:none;-webkit-backdrop-filter:none}
+#gear.is-offscreen .gear-glass-orb::before{animation-play-state:paused}
 .gear-slide{
   position:absolute;top:49%;left:50%;margin:0;
   width:clamp(250px,33vw,470px);aspect-ratio:1/1;
@@ -332,8 +434,8 @@ h2 i{
 
 /* === 作品：水平光圈快门序列 + 环境色彩弥散 === */
 .works{
-  min-height:92svh;display:flex;flex-direction:column;justify-content:center;
-  overflow:clip;isolation:isolate;
+  display:flex;flex-direction:column;justify-content:center;
+  padding:84px 0 36px;overflow:clip;isolation:isolate;
 }
 .works-amb{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 .works-amb-img{
@@ -346,12 +448,6 @@ h2 i{
 .works-amb::after{
   content:"";position:absolute;inset:0;
   background:radial-gradient(ellipse 68% 62% at 50% 52%,transparent 0%,var(--paper) 94%);
-}
-.works-bg-title{
-  position:absolute;top:43%;left:50%;transform:translate(-50%,-50%);
-  font-size:clamp(140px,24vw,340px);font-weight:700;line-height:1;letter-spacing:.06em;
-  color:color-mix(in srgb,var(--ink) 4%,transparent);
-  pointer-events:none;user-select:none;white-space:nowrap;z-index:1;will-change:transform;
 }
 .works .sec-head{position:relative;z-index:3;margin-bottom:24px}
 .film-stage{
@@ -390,7 +486,13 @@ h2 i{
 .film-caption span{font-size:13.5px;color:var(--muted)}
 
 /* === 调色：无图、无色块 · 长虹玻璃光学棱镜 + MorphSVG 曲线 + 纯单色列表 === */
-.luts{overflow:clip}
+.luts{
+  display:flex;flex-direction:column;justify-content:space-between;
+  padding:92px 0 0;overflow:clip;
+}
+.luts-main{flex:1;display:flex;flex-direction:column;justify-content:center;padding:8px 0 20px}
+.luts .sec-head{margin-bottom:28px}
+.luts footer{padding:18px 0 24px}
 .lut-gallery{
   width:var(--col);margin:0 auto;
   display:grid;grid-template-columns:minmax(0,1.22fr) minmax(0,.88fr);
@@ -445,17 +547,24 @@ h2 i{
 }
 
 .lut-lens{
-  position:absolute;top:0;left:0;width:156px;height:156px;margin:-78px 0 0 -78px;
+  position:absolute;top:0;left:0;width:164px;height:164px;margin:-82px 0 0 -82px;
   border-radius:50%;z-index:2;pointer-events:none;opacity:0;
   transition:opacity .35s ease;
-  background:radial-gradient(circle at 38% 35%,rgba(255,255,255,.16),rgba(255,255,255,.03) 52%,transparent 72%);
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);
+  background:radial-gradient(circle at 36% 32%,rgba(255,255,255,.18),rgba(255,255,255,.03) 52%,transparent 74%);
+  box-shadow:
+    inset 0 0 0 .75px rgba(255,255,255,.28),
+    inset 2px 2px 1.5px -1px rgba(255,255,255,.65),
+    inset -1.5px -1.5px 1.5px -1px rgba(56,152,255,.35),
+    0 8px 22px rgba(0,0,0,.22);
 }
 [data-mode=light] .lut-lens{
-  background:radial-gradient(circle at 38% 35%,rgba(255,255,255,.45),rgba(255,255,255,.08) 52%,transparent 72%);
-  box-shadow:inset 0 0 0 1px rgba(17,22,29,.12);
+  background:radial-gradient(circle at 36% 32%,rgba(255,255,255,.48),rgba(255,255,255,.08) 52%,transparent 74%);
+  box-shadow:
+    inset 0 0 0 .75px rgba(17,22,29,.12),
+    inset 2px 2px 1.5px -1px rgba(255,255,255,.92),
+    0 8px 20px rgba(15,35,66,.08);
 }
-.lut-prism-stage:hover .lut-lens{opacity:1}
+.lut-prism-stage:hover .lut-lens{opacity:1;backdrop-filter:url(#vaso-lut-lens) blur(0.15px) saturate(1.28);-webkit-backdrop-filter:blur(0.5px) saturate(1.28)}
 
 #lut-curve-svg{
   position:relative;z-index:3;width:100%;height:100%;display:block;pointer-events:none;
@@ -519,6 +628,9 @@ h2 i{
 footer{padding:36px 0 56px;gap:24px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
 .foot-brand{margin-right:auto;color:var(--ink);font-weight:500}
 
+@media(min-width:701px){
+  .showroom:not(.is-grid),.works,.luts{height:100svh}
+}
 @media(max-width:900px){
   .showroom.is-grid .gear-track{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 }
@@ -529,8 +641,11 @@ footer{padding:36px 0 56px;gap:24px;border-top:1px solid var(--line);font-size:1
   nav button,#close{width:36px;height:36px}
   .nav-blur{inset:0 0 -10px 0}
   .showroom{padding:78px 0 24px}
-  .gear-tab{padding:5px 12px;font-size:12.5px}
-  .view-toggle{width:34px;height:34px}
+  .gear-dial{width:204px;height:38px}
+  .gear-dial-lens{width:64px;height:30px}
+  .gear-tab{width:64px;height:30px;margin:-15px 0 0 -32px;font-size:13px}
+  .view-toggle{width:38px;height:38px}
+  .gear-loupe{display:none}
   .gear-stage{min-height:clamp(260px,43svh,380px)}
   .gear-slide{width:clamp(215px,66vw,300px)}
   .showroom.is-grid .gear-track{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -539,9 +654,10 @@ footer{padding:36px 0 56px;gap:24px;border-top:1px solid var(--line);font-size:1
   .stage-arrow.is-prev{left:10px}
   .stage-arrow.is-next{right:10px}
   .dock-item{width:42px;height:42px}
-  .works{min-height:76svh}
+  .works{min-height:100svh;padding:78px 0 28px}
   .film-stage{height:clamp(210px,34svh,290px)}
   .film-card{width:clamp(272px,78vw,350px);top:50%}
+  .luts{min-height:100svh;height:auto;padding:78px 0 0}
   .lut-gallery{grid-template-columns:1fr;gap:24px}
   .lut-prism-stage{aspect-ratio:1/0.86;border-radius:20px}
   .lut-lens{display:none}

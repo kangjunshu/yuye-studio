@@ -135,6 +135,135 @@
     }
   });
 
+  // === 1.5 Vaso 程序化液态玻璃折射滤镜引擎 (SVG feImage + feDisplacementMap) ===
+  let orbSize = 400;
+  function makeCircleDisplacementMap(size, magStrength, bezelStart, bezelStrength) {
+    const c = document.createElement("canvas");
+    c.width = size;
+    c.height = size;
+    const g = c.getContext("2d");
+    const img = g.createImageData(size, size);
+    const data = img.data;
+    const half = size * 0.5;
+    for (let y = 0; y < size; y++) {
+      const ny = (y + 0.5 - half) / half;
+      for (let x = 0; x < size; x++) {
+        const nx = (x + 0.5 - half) / half;
+        const r = Math.hypot(nx, ny);
+        const p = (y * size + x) * 4;
+        if (r >= 1) {
+          data[p] = 128;
+          data[p + 1] = 128;
+          data[p + 2] = 0;
+          data[p + 3] = 255;
+          continue;
+        }
+        const mag = magStrength * (1 - r * r);
+        let dx = -nx * mag;
+        let dy = -ny * mag;
+        if (r > bezelStart) {
+          const t = (r - bezelStart) / (1 - bezelStart);
+          const rim = Math.pow(t, 2.15) * Math.sqrt(Math.max(0.05, 1 - t * t * 0.55)) * bezelStrength;
+          const invR = 1 / (r || 1);
+          dx += -nx * invR * rim;
+          dy += -ny * invR * rim;
+        }
+        dx = Math.max(-1, Math.min(1, dx));
+        dy = Math.max(-1, Math.min(1, dy));
+        data[p] = Math.round(128 + dx * 127);
+        data[p + 1] = Math.round(128 + dy * 127);
+        data[p + 2] = 255;
+        data[p + 3] = 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    return c.toDataURL("image/png");
+  }
+
+  function makePillDisplacementMap(w, h) {
+    const c = document.createElement("canvas");
+    c.width = w;
+    c.height = h;
+    const g = c.getContext("2d");
+    const img = g.createImageData(w, h);
+    const data = img.data;
+    const rad = h * 0.5;
+    const segHalf = Math.max(0, w * 0.5 - rad);
+    for (let y = 0; y < h; y++) {
+      const py = y + 0.5 - h * 0.5;
+      for (let x = 0; x < w; x++) {
+        const px = x + 0.5 - w * 0.5;
+        const cx = Math.max(-segHalf, Math.min(segHalf, px));
+        const ox = px - cx;
+        const oy = py;
+        const d = Math.hypot(ox, oy);
+        const p = (y * w + x) * 4;
+        if (d >= rad) {
+          data[p] = 128;
+          data[p + 1] = 128;
+          data[p + 2] = 0;
+          data[p + 3] = 255;
+          continue;
+        }
+        const rn = d / rad;
+        let dx = -(px / (w * 0.5)) * 0.08 * (1 - rn * rn);
+        let dy = -(py / rad) * 0.12 * (1 - rn * rn);
+        if (rn > 0.58) {
+          const t = (rn - 0.58) / 0.42;
+          const rim = Math.pow(t, 2.0) * 0.85;
+          const invD = 1 / (d || 1);
+          dx += -ox * invD * rim;
+          dy += -oy * invD * rim;
+        }
+        dx = Math.max(-1, Math.min(1, dx));
+        dy = Math.max(-1, Math.min(1, dy));
+        data[p] = Math.round(128 + dx * 127);
+        data[p + 1] = Math.round(128 + dy * 127);
+        data[p + 2] = 255;
+        data[p + 3] = 255;
+      }
+    }
+    g.putImageData(img, 0, 0);
+    return c.toDataURL("image/png");
+  }
+
+  function makeVasoFilterMarkup(id, w, h, href, scale) {
+    return `<filter id="${id}" filterUnits="userSpaceOnUse" primitiveUnits="userSpaceOnUse" color-interpolation-filters="sRGB" x="0" y="0" width="${w}" height="${h}">` +
+      `<feImage x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="map" href="${href}"></feImage>` +
+      `<feColorMatrix in="map" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 1 0 0" result="mask"></feColorMatrix>` +
+      `<feGaussianBlur in="SourceGraphic" stdDeviation="0" result="source"></feGaussianBlur>` +
+      `<feDisplacementMap scale="${scale}" in="source" in2="map" xChannelSelector="R" yChannelSelector="G" result="refracted"></feDisplacementMap>` +
+      `<feComposite in="refracted" in2="mask" operator="in"></feComposite>` +
+      `</filter>`;
+  }
+
+  let cachedLoupeHref = "";
+  let cachedLutLensHref = "";
+  let cachedPillHref = "";
+  function initVasoFilters() {
+    const defs = $("#vaso-defs defs");
+    if (!defs) return;
+    orbSize = Math.round(Math.min(Math.max(innerWidth < 700 ? 250 : 340, Math.min(innerWidth, innerHeight) * 0.5), 480));
+    root.style.setProperty("--orb-size", orbSize + "px");
+    if (!cachedLoupeHref) cachedLoupeHref = makeCircleDisplacementMap(184, 0.34, 0.70, 0.98);
+    if (!cachedLutLensHref) cachedLutLensHref = makeCircleDisplacementMap(164, 0.28, 0.72, 0.92);
+    const pillW = innerWidth < 700 ? 204 : 228;
+    const pillH = innerWidth < 700 ? 38 : 42;
+    cachedPillHref = makePillDisplacementMap(pillW, pillH);
+    const orbHref = makeCircleDisplacementMap(orbSize, 0.14, 0.72, 0.92);
+    defs.innerHTML =
+      makeVasoFilterMarkup("vaso-orb", orbSize, orbSize, orbHref, 32) +
+      makeVasoFilterMarkup("vaso-loupe", 184, 184, cachedLoupeHref, 42) +
+      makeVasoFilterMarkup("vaso-lut-lens", 164, 164, cachedLutLensHref, 34) +
+      makeVasoFilterMarkup("vaso-pill", pillW, pillH, cachedPillHref, 16);
+  }
+  initVasoFilters();
+  let vasoResizeT = 0;
+  addEventListener("resize", () => {
+    clearTimeout(vasoResizeT);
+    vasoResizeT = setTimeout(initVasoFilters, 180);
+  });
+
   // === 2. 响应分类与旋转速度的光学流光光环画布 (#aura) ===
   const CAT_COLORS = {
     "影像": [56, 152, 255],
@@ -160,7 +289,11 @@
       trigger: "#gear",
       start: "top bottom",
       end: "bottom top",
-      onToggle: (self) => { visible = self.isActive; }
+      onToggle: (self) => {
+        visible = self.isActive;
+        const gEl = document.getElementById("gear");
+        if (gEl) gEl.classList.toggle("is-offscreen", !self.isActive);
+      }
     });
 
     function resize() {
@@ -190,20 +323,27 @@
       const dark = isDark();
       const cx = w * (0.5 + (ax - 0.5) * 0.08);
       const cy = h * (0.48 + (ay - 0.5) * 0.06);
-      const rad = Math.min(w, h) * (0.31 + 0.012 * Math.sin(t * 0.9) + Math.min(0.05, spinEnergy * 0.04));
+      const rad = orbSize * 0.5 * (1 + 0.015 * Math.sin(t * 0.9) + Math.min(0.05, spinEnergy * 0.04));
 
       ctx.clearRect(0, 0, w, h);
 
-      // 大气光晕
-      const wash = ctx.createRadialGradient(cx, cy, rad * 0.1, cx, cy, rad * 2.1);
-      wash.addColorStop(0, `rgba(${r},${g},${b},${dark ? 0.16 : 0.11})`);
-      wash.addColorStop(0.55, `rgba(${r},${g},${b},${dark ? 0.05 : 0.035})`);
+      // 大气光晕（提供液态玻璃边缘高反差折射光场）
+      const wash = ctx.createRadialGradient(cx, cy, rad * 0.08, cx, cy, rad * 2.15);
+      wash.addColorStop(0, `rgba(${r},${g},${b},${dark ? 0.2 : 0.14})`);
+      wash.addColorStop(0.52, `rgba(${r},${g},${b},${dark ? 0.07 : 0.05})`);
       wash.addColorStop(1, `rgba(${r},${g},${b},0)`);
       ctx.fillStyle = wash;
       ctx.fillRect(0, 0, w, h);
 
-      // 三段呼吸光弧（呼应首页流光环）
+      // 细微外圈光学刻度环，增强液态玻璃 bezel 折射层次
       ctx.save();
+      ctx.strokeStyle = `rgba(${r},${g},${b},${dark ? 0.14 : 0.12})`;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad * 1.14, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // 三段呼吸光弧（呼应首页流光环）
       const baseAngle = t * 0.32;
       for (let k = 0; k < 3; k++) {
         const a = baseAngle + k * (Math.PI * 2 / 3);
@@ -212,12 +352,12 @@
           cx + Math.cos(a + 0.9) * rad, cy + Math.sin(a + 0.9) * rad
         );
         arcG.addColorStop(0, `rgba(${r},${g},${b},0)`);
-        arcG.addColorStop(0.5, `rgba(${r},${g},${b},${dark ? 0.42 + spinEnergy * 0.2 : 0.32})`);
+        arcG.addColorStop(0.5, `rgba(${r},${g},${b},${dark ? 0.56 + spinEnergy * 0.2 : 0.42})`);
         arcG.addColorStop(1, `rgba(${r},${g},${b},0)`);
         ctx.strokeStyle = arcG;
-        ctx.lineWidth = k === 0 ? 1.8 : 1.1;
+        ctx.lineWidth = k === 0 ? 2.1 : 1.2;
         ctx.beginPath();
-        ctx.arc(cx, cy, rad * (1 + k * 0.08), a - 0.95, a + 0.95);
+        ctx.arc(cx, cy, rad * (0.98 + k * 0.07), a - 0.95, a + 0.95);
         ctx.stroke();
       }
       ctx.restore();
@@ -227,14 +367,15 @@
 
   // === 3. 器材：3D 透明底轮盘 + 镜面地面 + Flip 全景阵列 ===
   const showroom = $("#gear");
+  const gearDial = $("#gear-dial");
   const gearTabs = $("#gear-tabs");
   const viewToggle = $("#view-toggle");
   const gearStage = $("#gear-stage");
   const gearTrack = $("#gear-track");
+  const gearLoupe = $("#gear-loupe");
   const gearName = $("#gear-name");
   const gearSub = $("#gear-sub");
   const gearDock = $("#gear-dock");
-  const gearBgWord = $("#gear-bg-word");
 
   let activeCat = DATA.gearCategories[0];
   let catItems = [];
@@ -248,22 +389,31 @@
   let activeBreath = null;
   let pointerNX = 0, pointerNY = 0;
 
-  const bgX = gsap.quickTo(gearBgWord, "x", { duration: 1.0, ease: "power3.out" });
-  const bgY = gsap.quickTo(gearBgWord, "y", { duration: 1.0, ease: "power3.out" });
   let gDirty = true;
   if (!reduce && finePointer) {
+    const loupeX = gearLoupe ? gsap.quickTo(gearLoupe, "x", { duration: 0.32, ease: "power3.out" }) : null;
+    const loupeY = gearLoupe ? gsap.quickTo(gearLoupe, "y", { duration: 0.32, ease: "power3.out" }) : null;
     gearStage.addEventListener("pointermove", (e) => {
-      if (isGrid) return;
+      if (isGrid) { gearStage.classList.remove("is-loupe"); return; }
       const r = gearStage.getBoundingClientRect();
-      pointerNX = (e.clientX - r.left) / r.width - 0.5;
-      pointerNY = (e.clientY - r.top) / r.height - 0.5;
-      bgX(-pointerNX * 50);
-      bgY(-pointerNY * 24);
+      const px = e.clientX - r.left;
+      const py = e.clientY - r.top;
+      pointerNX = px / r.width - 0.5;
+      pointerNY = py / r.height - 0.5;
       gDirty = true;
+      const overArrow = Boolean(e.target.closest(".stage-arrow"));
+      const nearCenter = Math.abs(pointerNX) < 0.28 && Math.abs(pointerNY) < 0.44;
+      if (!overArrow && nearCenter && !gDragging && loupeX && loupeY) {
+        loupeX(px);
+        loupeY(py);
+        gearStage.classList.add("is-loupe");
+      } else {
+        gearStage.classList.remove("is-loupe");
+      }
     });
     gearStage.addEventListener("pointerleave", () => {
       pointerNX = 0; pointerNY = 0;
-      bgX(0); bgY(0);
+      gearStage.classList.remove("is-loupe");
       gDirty = true;
     });
   }
@@ -379,6 +529,8 @@
     const state = Flip.getState(slideEls);
     isGrid = next;
     showroom.classList.toggle("is-grid", isGrid);
+    root.classList.toggle("no-snap", isGrid);
+    gearStage.classList.remove("is-loupe");
     viewToggle.setAttribute("aria-pressed", String(isGrid));
 
     if (isGrid) {
@@ -424,15 +576,7 @@
     gTarget = initialIdx;
     gActiveIdx = -1;
 
-    $$(".gear-tab", gearTabs).forEach((b) => {
-      const on = b.dataset.cat === cat;
-      b.classList.toggle("is-active", on);
-      b.setAttribute("aria-selected", on);
-    });
-    gearBgWord.textContent = cat;
-    if (animate && !reduce) {
-      gsap.fromTo(gearBgWord, { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.5, ease: "power3.out" });
-    }
+    spinDialToCat(cat, animate);
 
     gearTrack.innerHTML = catItems
       .map(
@@ -496,13 +640,123 @@
     document.getElementById("gear").scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
   }
 
-  gearTabs.innerHTML = DATA.gearCategories
-    .map((cat, i) => `<button type="button" class="gear-tab${i === 0 ? " is-active" : ""}" data-cat="${cat}" role="tab" aria-selected="${i === 0}">${cat}</button>`)
+  // iPhone 相机式三格液态玻璃分类滚轮
+  const dialCats = DATA.gearCategories;
+  const dialCount = dialCats.length;
+  let dialPos = 0;
+  let dialStep = innerWidth < 700 ? 66 : 74;
+  let dialTween = null;
+  let dialDragMoved = false;
+
+  gearTabs.innerHTML = dialCats
+    .map((cat, i) => `<button type="button" class="gear-tab${i === 0 ? " is-active" : ""}" data-idx="${i}" data-cat="${cat}" role="tab" aria-selected="${i === 0}">${cat}</button>`)
     .join("");
+  const dialBtns = $$(".gear-tab", gearTabs);
+
+  function renderDial() {
+    const half = dialCount / 2;
+    for (let i = 0; i < dialCount; i++) {
+      const tab = dialBtns[i];
+      const d = mod(i - dialPos + half, dialCount) - half;
+      const absD = Math.abs(d);
+      if (absD > 1.55) {
+        tab.style.visibility = "hidden";
+        tab.style.pointerEvents = "none";
+        continue;
+      }
+      tab.style.visibility = "visible";
+      const tx = d * dialStep;
+      const focus = Math.max(0, 1 - absD);
+      const sc = 0.86 + 0.20 * focus;
+      const op = absD <= 1.05 ? (0.46 + 0.54 * focus) : Math.max(0, 0.46 * (1 - (absD - 1.05) / 0.45));
+      tab.style.transform = `translate3d(${tx.toFixed(1)}px, 0, 0) scale(${sc.toFixed(3)})`;
+      tab.style.opacity = op.toFixed(3);
+      tab.style.pointerEvents = absD < 1.25 ? "auto" : "none";
+      const on = absD < 0.35;
+      tab.classList.toggle("is-active", on);
+      tab.setAttribute("aria-selected", String(on));
+    }
+  }
+
+  function spinDialToCat(cat, animate = true) {
+    const idx = dialCats.indexOf(cat);
+    if (idx < 0) return;
+    if (dialTween) { dialTween.kill(); dialTween = null; }
+    const half = dialCount / 2;
+    const d = mod(idx - dialPos + half, dialCount) - half;
+    const target = dialPos + d;
+    if (!animate || reduce || Math.abs(d) < 0.001) {
+      dialPos = idx;
+      renderDial();
+      return;
+    }
+    const p = { v: dialPos };
+    dialTween = gsap.to(p, {
+      v: target,
+      duration: 0.48,
+      ease: "power3.out",
+      onUpdate: () => { dialPos = p.v; renderDial(); },
+      onComplete: () => { dialPos = idx; dialTween = null; renderDial(); }
+    });
+  }
+  addEventListener("resize", () => {
+    dialStep = innerWidth < 700 ? 66 : 74;
+    renderDial();
+  });
+  renderDial();
+
   gearTabs.addEventListener("click", (e) => {
+    if (dialDragMoved) return;
     const btn = e.target.closest(".gear-tab");
     if (!btn || btn.dataset.cat === activeCat) return;
     loadCategory(btn.dataset.cat, true, 0);
+  });
+
+  const dialProxy = document.createElement("div");
+  let dialStartPos = 0;
+  Draggable.create(dialProxy, {
+    type: "x",
+    trigger: gearDial,
+    minimumMovement: 4,
+    onPress() {
+      if (dialTween) { dialTween.kill(); dialTween = null; }
+      dialStartPos = dialPos;
+      dialDragMoved = false;
+      gearDial.classList.add("is-dragging");
+    },
+    onDrag() {
+      if (Math.abs(this.x) > 5) dialDragMoved = true;
+      dialPos = dialStartPos - this.x / dialStep;
+      renderDial();
+    },
+    onRelease() {
+      gearDial.classList.remove("is-dragging");
+      gsap.set(dialProxy, { x: 0 });
+      const idx = mod(Math.round(dialPos), dialCount);
+      const nextCat = dialCats[idx];
+      if (nextCat !== activeCat) loadCategory(nextCat, true, 0);
+      else spinDialToCat(nextCat, true);
+      setTimeout(() => { dialDragMoved = false; }, 0);
+    }
+  });
+
+  Observer.create({
+    target: gearDial,
+    type: "wheel",
+    onWheel: (self) => {
+      if (Math.abs(self.deltaX) > Math.abs(self.deltaY) && Math.abs(self.deltaX) > 2) {
+        if (dialTween) { dialTween.kill(); dialTween = null; }
+        dialPos += self.deltaX / (dialStep * 1.4);
+        renderDial();
+        clearTimeout(gearDial._t);
+        gearDial._t = setTimeout(() => {
+          const idx = mod(Math.round(dialPos), dialCount);
+          const nextCat = dialCats[idx];
+          if (nextCat !== activeCat) loadCategory(nextCat, true, 0);
+          else spinDialToCat(nextCat, true);
+        }, 120);
+      }
+    }
   });
 
   function stepGear(dir) {
@@ -574,7 +828,6 @@
   const filmLink = $("#film-link");
   const filmTitle = $("#film-title");
   const filmSub = $("#film-sub");
-  const worksBgTitle = $("#works-bg-title");
   const ambA = $("#works-amb-a");
   const ambB = $("#works-amb-b");
   const works = DATA.works;
@@ -601,8 +854,8 @@
   // 轻柔的 ScrollTrigger 退场层次（仅在 3D 展台模式下启用）
   if (!reduce) {
     gsap.to(gearStage, {
-      scale: 0.94,
-      opacity: 0.48,
+      scale: 0.96,
+      opacity: 0.78,
       ease: "none",
       scrollTrigger: {
         trigger: "#gear",
@@ -624,17 +877,6 @@
         scrollTrigger: { trigger: "#works", start: "top 82%", once: true }
       }
     );
-    // 背景巨字反向视差
-    gsap.to(worksBgTitle, {
-      yPercent: -14,
-      ease: "none",
-      scrollTrigger: {
-        trigger: "#works",
-        start: "top bottom",
-        end: "bottom top",
-        scrub: true
-      }
-    });
   }
 
   if (!reduce && finePointer) {
@@ -670,7 +912,6 @@
     filmTitle.textContent = w.title;
     filmSub.textContent = w.sub;
     filmLink.href = w.href;
-    worksBgTitle.textContent = w.title.split("·")[0].trim().slice(0, 4);
 
     // 交叉淡入环境色彩弥散层
     ambToggle = !ambToggle;
