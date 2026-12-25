@@ -560,105 +560,179 @@ window.YUYE_STUDIO = {
       "href": "https://kangjs.cc/eaves.html"
     }
   ],
-  "lutStills": [
-    {
-      "id": "sea",
-      "label": "向海而生",
-      "src": "assets/media/photo00.webp"
-    },
-    {
-      "id": "rail",
-      "label": "放学以后",
-      "src": "assets/media/photo10.webp"
-    },
-    {
-      "id": "eaves",
-      "label": "檐下有山海",
-      "src": "assets/media/photo20.webp"
-    },
-    {
-      "id": "present",
-      "label": "在场",
-      "src": "assets/media/film-01.webp"
-    }
-  ],
   "luts": [
     {
       "id": "lut-01",
       "name": "北部湾蓝调",
-      "swatches": [
-        "#102033",
-        "#2b547e",
-        "#76a8cc",
-        "#dbe8f2"
+      "lift": [
+        -0.04,
+        0.01,
+        0.08
       ],
-      "filter": "contrast(1.14) saturate(1.16) brightness(0.97) hue-rotate(-8deg)",
-      "tint": "rgba(38, 118, 210, 0.14)",
+      "gamma": [
+        0.92,
+        1.0,
+        1.12
+      ],
+      "gain": [
+        0.9,
+        1.02,
+        1.14
+      ],
+      "sat": 1.12,
+      "contrast": 1.16,
+      "twist": -0.22,
+      "mesh": [
+        "#174978",
+        "#2fa0cc",
+        "#86c8e8"
+      ],
+      "orb": "radial-gradient(circle at 30% 30%, #a2dcf7, #2b7bc4 58%, #0e2540)",
       "href": "#"
     },
     {
       "id": "lut-02",
       "name": "铁轨余晖",
-      "swatches": [
-        "#261d19",
-        "#6e4f3e",
-        "#c99666",
-        "#f1dcc2"
+      "lift": [
+        0.05,
+        0.01,
+        -0.05
       ],
-      "filter": "contrast(1.12) saturate(1.08) sepia(0.18) brightness(0.99)",
-      "tint": "rgba(228, 160, 88, 0.13)",
+      "gamma": [
+        1.14,
+        1.0,
+        0.86
+      ],
+      "gain": [
+        1.18,
+        1.01,
+        0.82
+      ],
+      "sat": 1.06,
+      "contrast": 1.12,
+      "twist": 0.24,
+      "mesh": [
+        "#7d3c1e",
+        "#d48448",
+        "#f3c78d"
+      ],
+      "orb": "radial-gradient(circle at 30% 30%, #ffe0b2, #d98245 58%, #4b2312)",
       "href": "#"
     },
     {
       "id": "lut-03",
       "name": "标准还原",
-      "swatches": [
-        "#17191d",
-        "#4f5560",
-        "#9ba3ae",
-        "#eceef1"
+      "lift": [
+        0.0,
+        0.0,
+        0.0
       ],
-      "filter": "contrast(1.18) saturate(1.12) brightness(1.0)",
-      "tint": "rgba(255, 255, 255, 0)",
+      "gamma": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "gain": [
+        1.0,
+        1.0,
+        1.0
+      ],
+      "sat": 1.0,
+      "contrast": 1.0,
+      "twist": 0.0,
+      "mesh": [
+        "#4a5568",
+        "#8fa0b5",
+        "#dce3ec"
+      ],
+      "orb": "radial-gradient(circle at 30% 30%, #ffffff, #9aa4b2 60%, #2a2f38)",
       "href": "#"
     },
     {
       "id": "lut-04",
       "name": "航拍晴海",
-      "swatches": [
-        "#16272c",
-        "#316e7e",
-        "#79b9c4",
-        "#e3f2f4"
+      "lift": [
+        -0.02,
+        0.03,
+        0.05
       ],
-      "filter": "contrast(1.16) saturate(1.2) brightness(1.02) hue-rotate(-3deg)",
-      "tint": "rgba(56, 178, 198, 0.09)",
+      "gamma": [
+        0.96,
+        1.08,
+        1.06
+      ],
+      "gain": [
+        0.98,
+        1.1,
+        1.12
+      ],
+      "sat": 1.24,
+      "contrast": 1.2,
+      "twist": -0.14,
+      "mesh": [
+        "#135c69",
+        "#28b0b8",
+        "#9ee6e3"
+      ],
+      "orb": "radial-gradient(circle at 30% 30%, #b9f5f0, #239da8 58%, #0e343c)",
       "href": "#"
     },
     {
       "id": "lut-05",
       "name": "阴天胶片",
-      "swatches": [
-        "#232629",
-        "#5c6466",
-        "#a4aba6",
-        "#dfdfd6"
+      "lift": [
+        0.06,
+        0.07,
+        0.05
       ],
-      "filter": "contrast(0.98) saturate(0.88) sepia(0.08) brightness(1.03)",
-      "tint": "rgba(182, 188, 170, 0.09)",
+      "gamma": [
+        1.02,
+        1.03,
+        0.96
+      ],
+      "gain": [
+        0.94,
+        0.94,
+        0.88
+      ],
+      "sat": 0.78,
+      "contrast": 0.86,
+      "twist": 0.1,
+      "mesh": [
+        "#49504a",
+        "#8e9487",
+        "#d3d1c4"
+      ],
+      "orb": "radial-gradient(circle at 30% 30%, #e6e4d8, #8c9184 58%, #2e332e)",
       "href": "#"
     },
     {
       "id": "lut-06",
       "name": "良夜青冷",
-      "swatches": [
-        "#091018",
-        "#1c364d",
-        "#4c738f",
-        "#c9dce8"
+      "lift": [
+        -0.05,
+        0.0,
+        0.09
       ],
-      "filter": "contrast(1.22) saturate(0.94) brightness(0.92) hue-rotate(-14deg)",
-      "tint": "rgba(32, 92, 152, 0.18)",
+      "gamma": [
+        0.84,
+        0.98,
+        1.16
+      ],
+      "gain": [
+        0.82,
+        0.98,
+        1.2
+      ],
+      "sat": 0.9,
+      "contrast": 1.3,
+      "twist": -0.34,
+      "mesh": [
+        "#0d2240",
+        "#2f5785",
+        "#7ea9cf"
+      ],
+      "orb": "radial-gradient(circle at 30% 30%, #bdd8f2, #2f5e94 58%, #081526)",
       "href": "#"
     }
   ]

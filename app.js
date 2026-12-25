@@ -568,38 +568,74 @@
 
   loadCategory(DATA.gearCategories[0], false, 0);
 
-  // === 4. 作品：弧面透视胶片带 (GSAP Observer + Draggable + quickSetter 速度倾斜 + 内图视差) ===
+  // === 4. 作品：GSAP Showreel 式抛物线 3D 弧形扇面 + 环境色彩弥散 ===
   const filmStage = $("#film-stage");
   const filmTrack = $("#film-track");
   const filmLink = $("#film-link");
   const filmTitle = $("#film-title");
   const filmSub = $("#film-sub");
+  const worksBgTitle = $("#works-bg-title");
+  const ambA = $("#works-amb-a");
+  const ambB = $("#works-amb-b");
   const works = DATA.works;
   const wCount = works.length;
 
-  filmTrack.innerHTML = Array.from({ length: 3 })
-    .map((_, copy) =>
-      works
-        .map(
-          (w, i) => `
-          <a class="film-card" href="${w.href}" target="_blank" rel="noopener" data-idx="${i}" ${copy !== 1 ? 'tabindex="-1" aria-hidden="true"' : ""}>
-            <img src="${w.img}" alt="${w.title}" draggable="false">
-          </a>`
-        )
-        .join("")
+  filmTrack.innerHTML = works
+    .map(
+      (w, i) => `
+      <a class="film-card" href="${w.href}" target="_blank" rel="noopener" data-idx="${i}">
+        <img src="${w.img}" alt="${w.title}" draggable="false">
+      </a>`
     )
     .join("");
 
   const filmCards = $$(".film-card", filmTrack);
   const filmImgs = filmCards.map((c) => c.querySelector("img"));
-  const setFilmX = gsap.quickSetter(filmTrack, "x", "px");
-  let fCardW = 510, fStep = 532, fPos = wCount, fTarget = wCount, fActiveIdx = -1, fDragMoved = false, fSkew = 0, fDirty = true;
+  let fPos = 0, fTarget = 0, fActiveIdx = -1, fDragMoved = false, fSkew = 0, fDirty = true;
+  let fStepX = 440, fSpread = reduce ? 1 : 0.62, ambToggle = false;
+  let fSpreadObj = { v: fSpread };
+
+  // 轻柔的 ScrollTrigger 退场层次（仅在 3D 展台模式下启用）
+  if (!reduce) {
+    gsap.to(gearStage, {
+      scale: 0.94,
+      opacity: 0.48,
+      ease: "none",
+      scrollTrigger: {
+        trigger: "#gear",
+        start: "bottom 92%",
+        end: "bottom 20%",
+        scrub: true,
+        onLeaveBack: () => { if (!isGrid) gsap.set(gearStage, { scale: 1, opacity: 1 }); }
+      }
+    });
+    // 作品扇面随滚动物理展开
+    gsap.to(fSpreadObj, {
+      v: 1,
+      ease: "power3.out",
+      scrollTrigger: {
+        trigger: "#works",
+        start: "top 92%",
+        end: "top 52%",
+        scrub: 0.25,
+        onUpdate: () => { fSpread = fSpreadObj.v; fDirty = true; }
+      }
+    });
+    // 背景巨字反向视差
+    gsap.to(worksBgTitle, {
+      yPercent: -14,
+      ease: "none",
+      scrollTrigger: {
+        trigger: "#works",
+        start: "top bottom",
+        end: "bottom top",
+        scrub: true
+      }
+    });
+  }
 
   function measureFilm() {
-    if (!filmCards[0]) return;
-    fCardW = filmCards[0].getBoundingClientRect().width;
-    fStep = fCardW + 22;
-    setFilmX(innerWidth / 2 - fCardW / 2 - fPos * fStep);
+    fStepX = innerWidth < 700 ? Math.max(215, innerWidth * 0.62) : Math.min(440, innerWidth * 0.32);
     fDirty = true;
   }
   measureFilm();
@@ -613,11 +649,23 @@
     filmTitle.textContent = w.title;
     filmSub.textContent = w.sub;
     filmLink.href = w.href;
+    worksBgTitle.textContent = w.title.split("·")[0].trim().slice(0, 4);
+
+    // 交叉淡入环境色彩弥散层
+    ambToggle = !ambToggle;
+    const nextAmb = ambToggle ? ambA : ambB;
+    const prevAmb = ambToggle ? ambB : ambA;
+    nextAmb.src = w.img;
+    nextAmb.classList.add("is-on");
+    prevAmb.classList.remove("is-on");
+
     if (!first && !reduce) {
-      gsap.fromTo([filmTitle, filmSub], { y: 8, opacity: 0.2 }, { y: 0, opacity: 1, duration: 0.34, ease: "power3.out" });
+      gsap.fromTo([filmTitle, filmSub], { y: 10, opacity: 0.15 }, { y: 0, opacity: 1, duration: 0.38, stagger: 0.04, ease: "power3.out", overwrite: true });
     }
-    filmCards.forEach((c) => c.classList.toggle("is-active", Number(c.dataset.idx) === idx));
+    filmCards.forEach((c, i) => c.classList.toggle("is-active", i === idx));
   }
+  ambA.src = works[0].img;
+  ambA.classList.add("is-on");
   setFilmCaption(0);
 
   gsap.ticker.add(() => {
@@ -626,13 +674,9 @@
       fPos += (fTarget - fPos) * (reduce ? 1 : 0.12);
       if (Math.abs(fTarget - fPos) < 0.0005) fPos = fTarget;
     }
-    if (fPos < wCount * 0.5) { fPos += wCount; fTarget += wCount; fDirty = true; }
-    else if (fPos > wCount * 2.5 - 1) { fPos -= wCount; fTarget -= wCount; fDirty = true; }
-
     const moved = Math.abs(fPos - prev) > 0.0001;
     if (!moved && !fDirty && fSkew === 0) return;
     fDirty = false;
-    setFilmX(innerWidth / 2 - fCardW / 2 - fPos * fStep);
 
     const vel = (fPos - prev) * 16;
     if (!reduce) {
@@ -640,19 +684,31 @@
       else fSkew = Math.abs(fSkew) > 0.02 ? fSkew * 0.82 : 0;
     }
 
-    filmCards.forEach((c, i) => {
-      const d = i - fPos;
-      if (Math.abs(d) > 3.2) return;
-      const focus = Math.exp(-(d * d) * 0.85);
-      const ry = reduce ? 0 : -gsap.utils.clamp(-2, 2, d) * 9;
-      const sc = reduce ? 0.94 + 0.06 * focus : 0.88 + 0.12 * focus;
-      c.style.transform = `perspective(1200px) rotateY(${ry.toFixed(2)}deg) scale(${sc.toFixed(3)}) skewX(${fSkew.toFixed(2)}deg)`;
-      c.style.opacity = (0.34 + 0.66 * focus).toFixed(3);
+    const mobile = innerWidth < 700;
+    const half = wCount / 2;
+    const activeIdx = mod(Math.round(fPos), wCount);
+    for (let i = 0; i < wCount; i++) {
+      const c = filmCards[i];
+      let d = mod(i - fPos + half, wCount) - half;
+      const absD = Math.abs(d);
+      if (absD > 2.6) { c.style.visibility = "hidden"; continue; }
+      c.style.visibility = "visible";
+      const ds = d * fSpread;
+      const focus = Math.exp(-(absD * absD) * 1.12);
+      const tx = ds * fStepX;
+      const ty = ds * ds * (mobile ? 32 : 52);
+      const rz = reduce ? 0 : ds * (mobile ? 7.5 : 10.5);
+      const ry = reduce ? 0 : -gsap.utils.clamp(-2, 2, ds) * 15;
+      const sc = (0.72 + 0.34 * focus) * (0.9 + 0.1 * fSpread);
+      const op = gsap.utils.clamp(0, 1, 0.30 + 0.70 * focus);
+      c.style.transform = `translate3d(calc(-50% + ${tx.toFixed(1)}px), calc(-50% + ${ty.toFixed(1)}px), 0) perspective(1200px) rotateY(${ry.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg) skewX(${fSkew.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
+      c.style.opacity = op.toFixed(3);
+      c.style.zIndex = String(Math.round(focus * 100));
       if (!reduce && filmImgs[i]) {
-        filmImgs[i].style.transform = `translate3d(${(-gsap.utils.clamp(-2, 2, d) * 16).toFixed(1)}px,0,0) scale(1.07)`;
+        filmImgs[i].style.transform = `translate3d(${(-gsap.utils.clamp(-2, 2, d) * 18).toFixed(1)}px,0,0) scale(1.08)`;
       }
-    });
-    setFilmCaption(mod(Math.round(fPos), wCount));
+    }
+    setFilmCaption(activeIdx);
   });
 
   const filmProxy = document.createElement("div");
@@ -662,7 +718,7 @@
     trigger: filmStage,
     minimumMovement: 4,
     onPress() { fStartPos = fTarget; fDragMoved = false; filmStage.classList.add("is-dragging"); },
-    onDrag() { if (Math.abs(this.x) > 5) fDragMoved = true; fTarget = fStartPos - this.x / fStep; },
+    onDrag() { if (Math.abs(this.x) > 5) fDragMoved = true; fTarget = fStartPos - this.x / fStepX; },
     onRelease() { filmStage.classList.remove("is-dragging"); fTarget = Math.round(fTarget); gsap.set(filmProxy, { x: 0 }); }
   });
   Observer.create({
@@ -670,110 +726,239 @@
     type: "wheel",
     onWheel: (self) => {
       if (Math.abs(self.deltaX) > Math.abs(self.deltaY) && Math.abs(self.deltaX) > 2) {
-        fTarget += self.deltaX / (fStep * 0.9);
+        fTarget += self.deltaX / (fStepX * 0.9);
         clearTimeout(filmStage._t);
         filmStage._t = setTimeout(() => { fTarget = Math.round(fTarget); }, 130);
       }
     }
   });
-  filmCards.forEach((el) => {
+  filmCards.forEach((el, i) => {
     el.addEventListener("click", (e) => {
       if (fDragMoved) { e.preventDefault(); return; }
-      const idx = Number(el.dataset.idx);
-      const curIdx = mod(Math.round(fTarget), wCount);
-      if (idx !== curIdx) {
+      const half = wCount / 2;
+      const d = mod(i - fPos + half, wCount) - half;
+      if (Math.abs(d) > 0.35) {
         e.preventDefault();
-        let diff = idx - curIdx;
-        if (diff > wCount / 2) diff -= wCount;
-        if (diff < -wCount / 2) diff += wCount;
-        fTarget = Math.round(fTarget) + diff;
+        fTarget = Math.round(fPos + d);
       }
     });
   });
 
-  // === 5. 调色：光学玻璃对比滑杆 + 空 .cube 占位 ===
-  const lutStage = $("#lut-stage");
-  const lutBefore = $("#lut-before");
-  const lutAfter = $("#lut-after");
-  const lutTint = $("#lut-tint");
-  const lutLabelR = $("#lut-label-r");
-  const lutDivider = $("#lut-divider");
-  const lutStills = $("#lut-stills");
+  // === 5. 调色：无图、无色块 · 交互式 3D LUT 色彩空间晶格立方体 ===
+  const lutStage = $("#lut-cube-stage");
+  const lutMesh = $("#lut-mesh");
+  const lutCanvas = $("#lut-cube");
+  const lutCubeName = $("#lut-cube-name");
   const lutList = $("#lut-list");
-  let splitPct = 50;
+  const ctx = lutCanvas ? lutCanvas.getContext("2d") : null;
 
-  function setSplit(pct) {
-    splitPct = gsap.utils.clamp(4, 96, pct);
-    lutStage.style.setProperty("--split", `${splitPct}%`);
-    lutDivider.setAttribute("aria-valuenow", String(Math.round(splitPct)));
-    gsap.set(lutDivider, { x: (splitPct / 100) * (lutStage.clientWidth || 1) });
+  const lutState = {
+    lr: DATA.luts[0].lift[0], lg: DATA.luts[0].lift[1], lb: DATA.luts[0].lift[2],
+    mr: DATA.luts[0].gamma[0], mg: DATA.luts[0].gamma[1], mb: DATA.luts[0].gamma[2],
+    hr: DATA.luts[0].gain[0], hg: DATA.luts[0].gain[1], hb: DATA.luts[0].gain[2],
+    sat: DATA.luts[0].sat, contrast: DATA.luts[0].contrast, twist: DATA.luts[0].twist
+  };
+
+  let yaw = 0.62, pitch = -0.34, velYaw = 0, velPitch = 0, lutDragging = false, lutVisible = false;
+  let cW = 0, cH = 0, cDpr = 1;
+
+  function resizeLutCanvas() {
+    if (!lutCanvas) return;
+    cDpr = Math.min(devicePixelRatio || 1, 1.5);
+    cW = lutCanvas.offsetWidth || 480;
+    cH = lutCanvas.offsetHeight || 420;
+    lutCanvas.width = Math.round(cW * cDpr);
+    lutCanvas.height = Math.round(cH * cDpr);
+    ctx.setTransform(cDpr, 0, 0, cDpr, 0, 0);
   }
+  resizeLutCanvas();
+  addEventListener("resize", resizeLutCanvas);
+
+  // 预生成 6×6×6 = 216 色彩空间晶格顶点
+  const N = 6;
+  const lattice = [];
+  for (let r = 0; r < N; r++) {
+    for (let g = 0; g < N; g++) {
+      for (let b = 0; b < N; b++) {
+        lattice.push({ r: r / (N - 1), g: g / (N - 1), b: b / (N - 1) });
+      }
+    }
+  }
+  const idx3 = (r, g, b) => r * N * N + g * N + b;
+
+  function transformRGB(r, g, b) {
+    const luma = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    let nr = luma + (r - luma) * lutState.sat;
+    let ng = luma + (g - luma) * lutState.sat;
+    let nb = luma + (b - luma) * lutState.sat;
+    nr = (nr - 0.5) * lutState.contrast + 0.5;
+    ng = (ng - 0.5) * lutState.contrast + 0.5;
+    nb = (nb - 0.5) * lutState.contrast + 0.5;
+    nr = Math.pow(Math.max(0.001, Math.min(1, nr * lutState.hr + lutState.lr * (1 - nr))), 1 / lutState.mr);
+    ng = Math.pow(Math.max(0.001, Math.min(1, ng * lutState.hg + lutState.lg * (1 - ng))), 1 / lutState.mg);
+    nb = Math.pow(Math.max(0.001, Math.min(1, nb * lutState.hb + lutState.lb * (1 - nb))), 1 / lutState.mb);
+    // 微妙 S 型非线性扭曲（呈现 3D LUT 曲线张力）
+    const tw = lutState.twist * Math.sin((nr + ng + nb) * Math.PI * 0.6);
+    nr = Math.max(0, Math.min(1, nr + tw * 0.16));
+    nb = Math.max(0, Math.min(1, nb - tw * 0.16));
+    return [nr, ng, nb];
+  }
+
+  function renderLutCube(_, deltaMS) {
+    if (!ctx || (!lutVisible && !lutDragging) || document.hidden) return;
+    const dt = Math.min(0.05, deltaMS / 1000);
+    if (!lutDragging) {
+      if (!reduce) yaw += 0.2 * dt;
+      yaw += velYaw * dt;
+      pitch = gsap.utils.clamp(-0.95, 0.95, pitch + velPitch * dt);
+      velYaw *= Math.exp(-dt * 4);
+      velPitch *= Math.exp(-dt * 4);
+    }
+
+    ctx.clearRect(0, 0, cW, cH);
+    const scale = Math.min(cW, cH) * 0.44;
+    const cx = cW * 0.5;
+    const cy = cH * 0.5;
+    const cosY = Math.cos(yaw), sinY = Math.sin(yaw);
+    const cosX = Math.cos(pitch), sinX = Math.sin(pitch);
+
+    const pts = lattice.map((v) => {
+      const [cr, cg, cb] = transformRGB(v.r, v.g, v.b);
+      let x = (cr - 0.5) * 1.05;
+      let y = (0.5 - cg) * 1.05;
+      let z = (cb - 0.5) * 1.05;
+      const x1 = x * cosY - z * sinY;
+      const z1 = x * sinY + z * cosY;
+      const y2 = y * cosX - z1 * sinX;
+      const z2 = y * sinX + z1 * cosX;
+      const fov = 2.65 / (2.65 + z2);
+      return {
+        x: cx + x1 * scale * fov,
+        y: cy + y2 * scale * fov,
+        z: z2,
+        fov,
+        r: Math.round(cr * 255),
+        g: Math.round(cg * 255),
+        b: Math.round(cb * 255)
+      };
+    });
+
+    // 绘制外层 12 条细微晶格线框
+    const wireAlpha = isDark() ? 0.14 : 0.18;
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = isDark() ? `rgba(255,255,255,${wireAlpha})` : `rgba(17,22,29,${wireAlpha})`;
+    const drawEdgeLine = (fn) => {
+      ctx.beginPath();
+      for (let k = 0; k < N; k++) {
+        const p = pts[fn(k)];
+        if (k === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
+      ctx.stroke();
+    };
+    for (const a of [0, N - 1]) {
+      for (const b of [0, N - 1]) {
+        drawEdgeLine((k) => idx3(k, a, b));
+        drawEdgeLine((k) => idx3(a, k, b));
+        drawEdgeLine((k) => idx3(a, b, k));
+      }
+    }
+
+    // 深度排序绘制 216 枚发光色彩节点
+    const sorted = pts.slice().sort((a, b) => b.z - a.z);
+    for (const p of sorted) {
+      const depth = gsap.utils.clamp(0.28, 1, (1.1 - p.z) * 0.62);
+      const rad = (2.1 + 1.8 * p.fov) * (0.65 + 0.35 * depth);
+      ctx.fillStyle = `rgba(${p.r},${p.g},${p.b},${depth.toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, rad, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  gsap.ticker.add(renderLutCube);
+
+  ScrollTrigger.create({
+    trigger: "#luts",
+    start: "top bottom",
+    end: "bottom top",
+    onToggle: (self) => { lutVisible = self.isActive; if (lutVisible) renderLutCube(0, 16); }
+  });
+
+  // 拖拽自由旋转 3D LUT 晶格立方体
+  const lutProxy = document.createElement("div");
+  let lastLX = 0, lastLY = 0;
+  Draggable.create(lutProxy, {
+    type: "x,y",
+    trigger: lutStage,
+    onPress() {
+      lutDragging = true;
+      lutStage.classList.add("is-dragging");
+      lastLX = this.x; lastLY = this.y;
+      velYaw = 0; velPitch = 0;
+    },
+    onDrag() {
+      const dx = this.x - lastLX;
+      const dy = this.y - lastLY;
+      lastLX = this.x; lastLY = this.y;
+      yaw += dx * 0.009;
+      pitch = gsap.utils.clamp(-0.95, 0.95, pitch + dy * 0.009);
+      velYaw = dx * 0.16;
+      velPitch = dy * 0.12;
+      renderLutCube(0, 16);
+    },
+    onRelease() {
+      lutDragging = false;
+      lutStage.classList.remove("is-dragging");
+      gsap.set(lutProxy, { x: 0, y: 0 });
+    }
+  });
 
   function applyLut(lut) {
-    lutAfter.style.filter = lut.filter;
-    lutTint.style.background = lut.tint;
-    lutLabelR.textContent = lut.name;
-    $$(".lut-item", lutList).forEach((el) => el.classList.toggle("is-active", el.dataset.id === lut.id));
-    if (!reduce) gsap.fromTo(lutAfter, { opacity: 0.72 }, { opacity: 1, duration: 0.28, ease: "power2.out" });
+    lutCubeName.textContent = lut.name;
+    $$(".lut-row", lutList).forEach((el) => el.classList.toggle("is-active", el.dataset.id === lut.id));
+    lutMesh.style.setProperty("--c1", lut.mesh[0]);
+    lutMesh.style.setProperty("--c2", lut.mesh[1]);
+    lutMesh.style.setProperty("--c3", lut.mesh[2]);
+    gsap.to(lutState, {
+      lr: lut.lift[0], lg: lut.lift[1], lb: lut.lift[2],
+      mr: lut.gamma[0], mg: lut.gamma[1], mb: lut.gamma[2],
+      hr: lut.gain[0], hg: lut.gain[1], hb: lut.gain[2],
+      sat: lut.sat, contrast: lut.contrast, twist: lut.twist,
+      duration: reduce ? 0 : 0.85,
+      ease: "power3.out",
+      overwrite: true,
+      onUpdate: () => { if (lutVisible) renderLutCube(0, 16); }
+    });
+    velYaw += 0.45;
   }
-
-  lutStills.innerHTML = DATA.lutStills
-    .map((s, i) => `<button type="button" class="still-btn${i === 0 ? " is-active" : ""}" data-src="${s.src}"><img src="${s.src}" alt=""><span>${s.label}</span></button>`)
-    .join("");
-  lutStills.addEventListener("click", (e) => {
-    const btn = e.target.closest(".still-btn");
-    if (!btn) return;
-    lutBefore.src = btn.dataset.src;
-    lutAfter.src = btn.dataset.src;
-    $$(".still-btn", lutStills).forEach((b) => b.classList.toggle("is-active", b === btn));
-  });
 
   lutList.innerHTML = DATA.luts
     .map(
       (l, i) => `
-      <div class="lut-item${i === 0 ? " is-active" : ""}" data-id="${l.id}">
-        <div class="lut-swatch">${l.swatches.map((hex) => `<span style="background:${hex}"></span>`).join("")}</div>
-        <div class="lut-meta">
-          <span>${l.name}</span>
-          <a href="${l.href}">.cube</a>
-        </div>
+      <div class="lut-row${i === 0 ? " is-active" : ""}" data-id="${l.id}" role="listitem">
+        <span class="lut-orb" style="background:${l.orb};color:${l.mesh[1]}"></span>
+        <span class="lut-row-name">${l.name}</span>
+        <a href="${l.href}" aria-label="${l.name} .cube">.cube<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18 18 6M6 6h12v12"/></svg></a>
       </div>`
     )
     .join("");
+
   lutList.addEventListener("click", (e) => {
     const a = e.target.closest("a");
     if (a && a.getAttribute("href") === "#") { e.preventDefault(); e.stopPropagation(); return; }
-    const item = e.target.closest(".lut-item");
-    if (!item) return;
-    const lut = DATA.luts.find((x) => x.id === item.dataset.id);
+    const row = e.target.closest(".lut-row");
+    if (!row) return;
+    const lut = DATA.luts.find((x) => x.id === row.dataset.id);
     if (lut) applyLut(lut);
   });
+  if (finePointer) {
+    lutList.addEventListener("pointerenter", (e) => {
+      const row = e.target.closest(".lut-row");
+      if (!row) return;
+      const lut = DATA.luts.find((x) => x.id === row.dataset.id);
+      if (lut) applyLut(lut);
+    }, true);
+  }
 
   applyLut(DATA.luts[0]);
-  setSplit(50);
-
-  Draggable.create(lutDivider, {
-    type: "x",
-    bounds: lutStage,
-    onPress() { lutStage.classList.add("is-sliding"); },
-    onDrag() {
-      const pct = gsap.utils.clamp(4, 96, (this.x / (lutStage.clientWidth || 1)) * 100);
-      splitPct = pct;
-      lutStage.style.setProperty("--split", `${pct}%`);
-      lutDivider.setAttribute("aria-valuenow", String(Math.round(pct)));
-    },
-    onRelease() { lutStage.classList.remove("is-sliding"); }
-  });
-  lutStage.addEventListener("click", (e) => {
-    if (e.target.closest("#lut-divider")) return;
-    const r = lutStage.getBoundingClientRect();
-    const to = gsap.utils.clamp(4, 96, ((e.clientX - r.left) / r.width) * 100);
-    const o = { p: splitPct };
-    gsap.to(o, { p: to, duration: reduce ? 0 : 0.3, ease: "power3.out", onUpdate: () => setSplit(o.p) });
-  });
-  lutDivider.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowLeft") setSplit(splitPct - 4);
-    if (e.key === "ArrowRight") setSplit(splitPct + 4);
-  });
-  addEventListener("resize", () => setSplit(splitPct));
 })();

@@ -65,13 +65,18 @@
       </div>
     </section>
 
-    <!-- 作品：弧面透视胶片带 -->
+    <!-- 作品：GSAP Showreel 式抛物线 3D 弧形扇面 + 环境色彩弥散 -->
     <section id="works" class="section works">
+      <div class="works-amb" aria-hidden="true">
+        <img class="works-amb-img" id="works-amb-a" src="assets/media/film-01.webp" alt="">
+        <img class="works-amb-img" id="works-amb-b" src="assets/media/film-01.webp" alt="">
+      </div>
+      <div class="works-bg-title" id="works-bg-title" aria-hidden="true">在场</div>
+
       <div class="sec-head">
         <h2>作品<i aria-hidden="true"></i></h2>
       </div>
       <div class="film-stage" id="film-stage" role="region" aria-roledescription="轮播" aria-label="作品放映">
-        <div class="film-glow" id="film-glow" aria-hidden="true"></div>
         <div class="film-track" id="film-track"></div>
       </div>
       <div class="film-caption">
@@ -82,30 +87,20 @@
       </div>
     </section>
 
-    <!-- 调色：光学玻璃对比滑杆 + 首页流光扫边预设卡 -->
+    <!-- 调色：无图、无色块 · 交互式 3D LUT 晶格立方体 -->
     <section id="luts" class="section luts">
       <div class="sec-head">
         <h2>调色<i aria-hidden="true"></i></h2>
       </div>
 
-      <div class="lut-wrap">
-        <div class="lut-stage" id="lut-stage" aria-label="调色前后对比">
-          <img class="lut-img lut-before" id="lut-before" src="assets/media/photo00.webp" alt="原片" draggable="false">
-          <div class="lut-after-layer">
-            <img class="lut-img lut-after" id="lut-after" src="assets/media/photo00.webp" alt="调色预览" draggable="false">
-            <div class="lut-tint" id="lut-tint"></div>
-          </div>
-          <span class="lut-label is-left">原片</span>
-          <span class="lut-label is-right" id="lut-label-r">北部湾蓝调</span>
-          <div class="lut-divider" id="lut-divider" role="slider" tabindex="0" aria-label="对比滑杆" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
-            <span class="lut-knob">
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l-5-5 5-5M14 7l5 5-5 5"/></svg>
-            </span>
-          </div>
+      <div class="lut-gallery">
+        <div class="lut-cube-stage" id="lut-cube-stage" aria-label="交互式 3D LUT 色彩空间晶格">
+          <div class="lut-mesh" id="lut-mesh" aria-hidden="true"></div>
+          <canvas id="lut-cube" aria-hidden="true"></canvas>
+          <span class="lut-cube-name" id="lut-cube-name">北部湾蓝调</span>
         </div>
 
-        <div class="lut-stills" id="lut-stills" aria-label="切换样片"></div>
-        <div class="lut-list" id="lut-list"></div>
+        <div class="lut-list" id="lut-list" role="list"></div>
       </div>
     </section>
   </main>
