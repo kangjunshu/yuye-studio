@@ -29,7 +29,17 @@
     document.body.classList.toggle("scrolled", scrollY > 40);
   }, { passive: true });
 
-  const navLinks = $$("nav a:not(:first-child)");
+  document.body.classList.toggle("gear-active", !location.hash || location.hash === "#gear");
+  ScrollTrigger.create({
+    trigger: "#gear",
+    start: "top 60%",
+    end: "bottom 35%",
+    onToggle: (self) => {
+      document.body.classList.toggle("gear-active", self.isActive);
+    }
+  });
+
+  const navLinks = $$("#links a");
   ["gear", "works", "luts"].forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
@@ -90,29 +100,45 @@
     if (!shown) results.textContent = "没有找到相关内容";
   }
 
-  function openMenu(find) {
-    if (dlg.open) return;
-    $("#links").hidden = find;
-    $("#search").hidden = !find;
-    dlg.showModal();
+  const findBtn = $("#find");
+  function setSearchView(showSearch) {
+    $("#links").hidden = showSearch;
+    $("#search").hidden = !showSearch;
+    findBtn?.setAttribute("aria-pressed", String(showSearch));
     dlg.scrollTop = 0;
-    if (find) {
+    if (showSearch) {
       input.value = "";
       renderSearch();
       input.focus({ preventScroll: true });
     }
   }
 
+  function openMenu(find) {
+    if (dlg.open) {
+      setSearchView(find);
+      return;
+    }
+    setSearchView(find);
+    dlg.showModal();
+  }
+
   function closeMenu(now = false) {
     if (!dlg.open || (!now && dlg.classList.contains("closing"))) return;
-    const done = () => { dlg.close(); dlg.classList.remove("closing"); };
+    const done = () => {
+      dlg.close();
+      dlg.classList.remove("closing");
+      findBtn?.setAttribute("aria-pressed", "false");
+    };
     if (now || reduce) return done();
     dlg.classList.add("closing");
     setTimeout(done, 340);
   }
 
   $("#menu").onclick = () => openMenu(false);
-  $("#find").onclick = () => openMenu(true);
+  findBtn.onclick = () => {
+    if (dlg.open) setSearchView($("#search").hidden);
+    else openMenu(true);
+  };
   $("#close").onclick = () => closeMenu();
   dlg.oncancel = (e) => { e.preventDefault(); closeMenu(); };
   $("#links").addEventListener("click", (e) => {
@@ -244,7 +270,7 @@
     if (!defs) return;
     if (!cachedLutLensHref) cachedLutLensHref = makeCircleDisplacementMap(164, 0.28, 0.72, 0.92);
     const pillW = innerWidth < 700 ? 204 : 228;
-    const pillH = innerWidth < 700 ? 38 : 42;
+    const pillH = innerWidth < 700 ? 38 : 40;
     cachedPillHref = makePillDisplacementMap(pillW, pillH);
     defs.innerHTML =
       makeVasoFilterMarkup("vaso-lut-lens", 164, 164, cachedLutLensHref, 34) +
@@ -559,7 +585,15 @@
       ScrollTrigger.refresh();
     }
   }
-  viewToggle.addEventListener("click", () => toggleViewMode());
+  function ensureGearInView() {
+    if (window.scrollY > window.innerHeight * 0.45) {
+      showroom.scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+    }
+  }
+  viewToggle.addEventListener("click", () => {
+    ensureGearInView();
+    toggleViewMode();
+  });
 
   function loadCategory(cat, animate = true, initialIdx = 0) {
     activeCat = cat;
@@ -703,6 +737,7 @@
     if (dialDragMoved) return;
     const btn = e.target.closest(".gear-tab");
     if (!btn || btn.dataset.cat === activeCat) return;
+    ensureGearInView();
     loadCategory(btn.dataset.cat, true, 0);
   });
 
@@ -728,8 +763,12 @@
       gsap.set(dialProxy, { x: 0 });
       const idx = mod(Math.round(dialPos), dialCount);
       const nextCat = dialCats[idx];
-      if (nextCat !== activeCat) loadCategory(nextCat, true, 0);
-      else spinDialToCat(nextCat, true);
+      if (nextCat !== activeCat) {
+        ensureGearInView();
+        loadCategory(nextCat, true, 0);
+      } else {
+        spinDialToCat(nextCat, true);
+      }
       setTimeout(() => { dialDragMoved = false; }, 0);
     }
   });
@@ -746,8 +785,12 @@
         gearDial._t = setTimeout(() => {
           const idx = mod(Math.round(dialPos), dialCount);
           const nextCat = dialCats[idx];
-          if (nextCat !== activeCat) loadCategory(nextCat, true, 0);
-          else spinDialToCat(nextCat, true);
+          if (nextCat !== activeCat) {
+            ensureGearInView();
+            loadCategory(nextCat, true, 0);
+          } else {
+            spinDialToCat(nextCat, true);
+          }
         }, 120);
       }
     }
@@ -1302,6 +1345,7 @@
         const target = document.querySelector(hash);
         if (target) target.scrollIntoView({ behavior: "instant" });
       }
+      ScrollTrigger.refresh();
       glide(false);
     });
   }
