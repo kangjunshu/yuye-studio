@@ -242,17 +242,11 @@
   function initVasoFilters() {
     const defs = $("#vaso-defs defs");
     if (!defs) return;
-    orbSize = innerWidth < 700
-      ? Math.round(Math.min(innerWidth * 0.86, 344))
-      : Math.round(Math.min(Math.max(360, Math.min(innerWidth, innerHeight) * 0.54), 500));
-    root.style.setProperty("--orb-size", orbSize + "px");
     if (!cachedLutLensHref) cachedLutLensHref = makeCircleDisplacementMap(164, 0.28, 0.72, 0.92);
     const pillW = innerWidth < 700 ? 204 : 228;
     const pillH = innerWidth < 700 ? 38 : 42;
     cachedPillHref = makePillDisplacementMap(pillW, pillH);
-    const orbHref = makeCircleDisplacementMap(orbSize, 0.22, 0.78, 0.94);
     defs.innerHTML =
-      makeVasoFilterMarkup("vaso-orb", orbSize, orbSize, orbHref, 34) +
       makeVasoFilterMarkup("vaso-lut-lens", 164, 164, cachedLutLensHref, 34) +
       makeVasoFilterMarkup("vaso-pill", pillW, pillH, cachedPillHref, 16);
   }
@@ -322,17 +316,37 @@
       const dark = isDark();
       const cx = w * (0.5 + (ax - 0.5) * 0.08);
       const cy = h * (0.48 + (ay - 0.5) * 0.06);
-      const rad = orbSize * 0.5 * (1 + 0.015 * Math.sin(t * 0.9) + Math.min(0.05, spinEnergy * 0.04));
+      const rad = Math.min(w, h) * (0.31 + 0.012 * Math.sin(t * 0.9) + Math.min(0.05, spinEnergy * 0.04));
 
       ctx.clearRect(0, 0, w, h);
 
-      // 柔和大气光晕（保留背景光效，不绘制多余外圈）
-      const wash = ctx.createRadialGradient(cx, cy, rad * 0.08, cx, cy, rad * 2.15);
-      wash.addColorStop(0, `rgba(${r},${g},${b},${dark ? 0.22 : 0.14})`);
-      wash.addColorStop(0.52, `rgba(${r},${g},${b},${dark ? 0.075 : 0.05})`);
+      // 大气光晕
+      const wash = ctx.createRadialGradient(cx, cy, rad * 0.1, cx, cy, rad * 2.1);
+      wash.addColorStop(0, `rgba(${r},${g},${b},${dark ? 0.16 : 0.11})`);
+      wash.addColorStop(0.55, `rgba(${r},${g},${b},${dark ? 0.05 : 0.035})`);
       wash.addColorStop(1, `rgba(${r},${g},${b},0)`);
       ctx.fillStyle = wash;
       ctx.fillRect(0, 0, w, h);
+
+      // 三段呼吸光弧（最初的非完整流光圆环）
+      ctx.save();
+      const baseAngle = t * 0.32;
+      for (let k = 0; k < 3; k++) {
+        const a = baseAngle + k * (Math.PI * 2 / 3);
+        const arcG = ctx.createLinearGradient(
+          cx + Math.cos(a - 0.9) * rad, cy + Math.sin(a - 0.9) * rad,
+          cx + Math.cos(a + 0.9) * rad, cy + Math.sin(a + 0.9) * rad
+        );
+        arcG.addColorStop(0, `rgba(${r},${g},${b},0)`);
+        arcG.addColorStop(0.5, `rgba(${r},${g},${b},${dark ? 0.42 + spinEnergy * 0.2 : 0.32})`);
+        arcG.addColorStop(1, `rgba(${r},${g},${b},0)`);
+        ctx.strokeStyle = arcG;
+        ctx.lineWidth = k === 0 ? 1.8 : 1.1;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad * (1 + k * 0.08), a - 0.95, a + 0.95);
+        ctx.stroke();
+      }
+      ctx.restore();
     });
   }
   initAura();
@@ -778,11 +792,9 @@
 
   loadCategory(DATA.gearCategories[0], false, 0);
 
-  // === 4. 作品：davidguba 式 WebGL2 凸镜放大轮播 + 色散光感 + 电影杂色 ===
+  // === 4. 作品：水平光圈快门序列 + 环境色彩弥散 + GSAP Inertia 惯性拖拽 ===
   const filmStage = $("#film-stage");
   const filmTrack = $("#film-track");
-  const bulgeCanvas = $("#works-bulge");
-  const grainCanvas = $("#works-grain");
   const filmLink = $("#film-link");
   const filmTitle = $("#film-title");
   const filmSub = $("#film-sub");
@@ -791,22 +803,77 @@
   const works = DATA.works;
   const wCount = works.length;
 
-  // 3× 无缝循环渲染
-  const copies = 3;
-  const trackHTML = [];
-  for (let c = 0; c < copies; c++) {
-    for (let i = 0; i < wCount; i++) {
-      const w = works[i];
-      trackHTML.push(
-        `<a class="film-card" href="${w.href}" target="_blank" rel="noopener" data-work="${i}" tabindex="${c === 1 ? 0 : -1}">` +
-          `<img src="${w.img}" alt="${w.title}" draggable="false">` +
-        `</a>`
-      );
-    }
-  }
-  filmTrack.innerHTML = trackHTML.join("");
+  filmTrack.innerHTML = works
+    .map(
+      (w, i) => `
+      <a class="film-card" href="${w.href}" target="_blank" rel="noopener" data-idx="${i}">
+        <img src="${w.img}" alt="${w.title}" draggable="false">
+      </a>`
+    )
+    .join("");
 
-  let fActiveIdx = -1, ambToggle = false;
+  const filmCards = $$(".film-card", filmTrack);
+  const filmImgs = filmCards.map((c) => c.querySelector("img"));
+  let fPos = 0, fTarget = 0, fActiveIdx = -1, fDragMoved = false, fDragging = false;
+  let fSkew = 0, fDirty = true, fGlideTween = null;
+  let fCardW = 540, fStepDrag = 320, ambToggle = false;
+  const fTilt = { rx: 0, ry: 0 };
+  const fTiltRX = gsap.quickTo(fTilt, "rx", { duration: 0.55, ease: "power3.out", onUpdate: () => { fDirty = true; } });
+  const fTiltRY = gsap.quickTo(fTilt, "ry", { duration: 0.55, ease: "power3.out", onUpdate: () => { fDirty = true; } });
+
+  // 轻柔的 ScrollTrigger 退场层次（仅在 3D 展台模式下启用）
+  if (!reduce) {
+    gsap.to(gearStage, {
+      scale: 0.96,
+      opacity: 0.78,
+      ease: "none",
+      scrollTrigger: {
+        trigger: "#gear",
+        start: "bottom 92%",
+        end: "bottom 20%",
+        scrub: true,
+        onLeaveBack: () => { if (!isGrid) gsap.set(gearStage, { scale: 1, opacity: 1 }); }
+      }
+    });
+    // 作品水平快门入场
+    gsap.fromTo(
+      filmStage,
+      { opacity: 0, y: 24 },
+      {
+        opacity: 1,
+        y: 0,
+        duration: 0.75,
+        ease: "power3.out",
+        scrollTrigger: { trigger: "#works", start: "top 82%", once: true }
+      }
+    );
+  }
+
+  if (!reduce && finePointer) {
+    filmStage.addEventListener("pointermove", (e) => {
+      if (fDragging) return;
+      const r = filmStage.getBoundingClientRect();
+      const nx = (e.clientX - r.left) / r.width - 0.5;
+      const ny = (e.clientY - r.top) / r.height - 0.5;
+      fTiltRY(nx * 9);
+      fTiltRX(-ny * 7);
+    });
+    filmStage.addEventListener("pointerleave", () => {
+      fTiltRX(0);
+      fTiltRY(0);
+    });
+  }
+
+  function measureFilm() {
+    fCardW = filmCards[0]?.offsetWidth || Math.min(660, Math.max(300, innerWidth * 0.46));
+    const sliceRatio = innerWidth < 700 ? 0.44 : 0.34;
+    const gap = innerWidth < 700 ? 14 : 24;
+    fStepDrag = fCardW * sliceRatio + gap + 90;
+    fDirty = true;
+  }
+  measureFilm();
+  addEventListener("resize", measureFilm);
+
   function setFilmCaption(idx) {
     if (idx === fActiveIdx) return;
     const first = fActiveIdx === -1;
@@ -827,458 +894,140 @@
     if (!first && !reduce) {
       gsap.fromTo([filmTitle, filmSub], { y: 10, opacity: 0.15 }, { y: 0, opacity: 1, duration: 0.38, stagger: 0.04, ease: "power3.out", overwrite: true });
     }
+    filmCards.forEach((c, i) => c.classList.toggle("is-active", i === idx));
   }
   ambA.src = works[0].img;
   ambA.classList.add("is-on");
   setFilmCaption(0);
 
-  // 轻柔的 ScrollTrigger 退场层次（仅在 3D 展台模式下启用）
-  if (!reduce) {
-    gsap.to(gearStage, {
-      scale: 0.96,
-      opacity: 0.78,
-      ease: "none",
-      scrollTrigger: {
-        trigger: "#gear",
-        start: "bottom 92%",
-        end: "bottom 20%",
-        scrub: true,
-        onLeaveBack: () => { if (!isGrid) gsap.set(gearStage, { scale: 1, opacity: 1 }); }
-      }
-    });
-    gsap.fromTo(
-      filmStage,
-      { opacity: 0, y: 20 },
-      {
-        opacity: 1,
-        y: 0,
-        duration: 0.7,
-        ease: "power3.out",
-        scrollTrigger: { trigger: "#works", start: "top 84%", once: true }
-      }
-    );
-  }
-
-  // 电影胶片杂色（参照 davidguba.com/js/grain.js）
-  let worksVisible = false;
-  if (grainCanvas && !reduce) {
-    const gCtx = grainCanvas.getContext("2d");
-    const TILE = 512;
-    function makeNoiseTile() {
-      const c = document.createElement("canvas");
-      c.width = TILE;
-      c.height = TILE;
-      const ctx = c.getContext("2d");
-      const id = ctx.createImageData(TILE, TILE);
-      const u32 = new Uint32Array(id.data.buffer);
-      for (let i = 0; i < u32.length; i++) {
-        const v = (Math.random() * 256) | 0;
-        u32[i] = (255 << 24) | (v << 16) | (v << 8) | v;
-      }
-      ctx.putImageData(id, 0, 0);
-      return c;
-    }
-    const patterns = [gCtx.createPattern(makeNoiseTile(), "repeat")];
-    const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 16));
-    for (let k = 1; k < 3; k++) idle(() => patterns.push(gCtx.createPattern(makeNoiseTile(), "repeat")));
-    function drawGrain() {
-      const ox = -Math.floor(Math.random() * TILE);
-      const oy = -Math.floor(Math.random() * TILE);
-      gCtx.globalCompositeOperation = "copy";
-      gCtx.fillStyle = patterns[(Math.random() * patterns.length) | 0];
-      gCtx.setTransform(1, 0, 0, 1, ox, oy);
-      gCtx.fillRect(-ox, -oy, grainCanvas.width, grainCanvas.height);
-    }
-    function resizeGrain() {
-      grainCanvas.width = Math.ceil(innerWidth / 1.5);
-      grainCanvas.height = Math.ceil((grainCanvas.offsetHeight || innerHeight) / 1.5);
-      drawGrain();
-    }
-    resizeGrain();
-    addEventListener("resize", resizeGrain);
-    let gAcc = 0;
-    gsap.ticker.add((_, dms) => {
-      if (!worksVisible || document.hidden) return;
-      gAcc += Math.min(0.05, dms / 1000);
-      if (gAcc >= 1 / 24) { gAcc = 0; drawGrain(); }
-    });
-  }
-
-  // WebGL2 径向凸镜放大 + RGB 色散 + 光学高光（参照 davidguba.com/js/scroll_bulge.js）
-  const tileEls = $$(".film-card", filmTrack);
-  let stripGap = 2;
-  let tileW = 320, tileH = 200, tileStep = 322, loopW = wCount * 322, viewW = innerWidth, viewH = 420;
-  let stripX = 0, prevStripX = 0, stripGlide = null, fDragMoved = false, fDragging = false;
-  let bulgeEngine = null;
-
-  function createBulgeEngine() {
-    if (!bulgeCanvas || reduce) return null;
-    const gl = bulgeCanvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: true, depth: true, stencil: false });
-    if (!gl) return null;
-
-    const VS = `#version 300 es
-in vec2 aCorner;
-uniform vec4 uRect;
-uniform vec2 uView;
-uniform float uUnit;
-uniform float uStrength;
-out vec2 vUv;
-out vec2 vScreen;
-out float vBulge;
-void main() {
-  vUv = aCorner;
-  vec2 p = uRect.xy + aCorner * uRect.zw - uView * 0.5;
-  float falloff = max(0.0, 1.0 - length(p) / uUnit / 2.0);
-  float z = pow(sin(falloff * 1.5707963), 1.5) * uStrength;
-  float w = 1.0 - z / 5.0;
-  vec2 ndc = vec2(p.x / (uView.x * 0.5), -p.y / (uView.y * 0.5));
-  gl_Position = vec4(ndc, (0.5 - z * 0.15) * w, w);
-  vScreen = ndc / w;
-  vBulge = falloff;
-}`;
-    const FS = `#version 300 es
-precision highp float;
-uniform sampler2D uImage;
-uniform float uReady;
-uniform float uSplit;
-uniform float uSplitWay;
-uniform vec2 uUvScale;
-uniform vec2 uUvOffset;
-uniform vec2 uLight;
-uniform float uLightOn;
-in vec2 vUv;
-in vec2 vScreen;
-in float vBulge;
-out vec4 outColor;
-void main() {
-  vec2 uvBase = vUv * uUvScale + uUvOffset;
-  float amt = 0.042 * uSplit;
-  float dir = sign(uSplitWay);
-  float r = texture(uImage, clamp(uvBase + vec2( amt * 0.52 * dir, 0.0), 0.001, 0.999)).r;
-  float g = texture(uImage, clamp(uvBase + vec2( amt * 0.24 * dir, 0.0), 0.001, 0.999)).g;
-  float b = texture(uImage, clamp(uvBase + vec2(-amt * 0.36 * dir, 0.0), 0.001, 0.999)).b;
-  vec3 col = vec3(r, g, b);
-  float lensGlow = pow(vBulge, 2.2) * 0.10;
-  float ptrDist = length(vScreen - uLight);
-  float sheen = smoothstep(0.62, 0.0, ptrDist) * (0.14 * uLightOn + 0.05) * (0.35 + 0.65 * vBulge);
-  float rimSheen = smoothstep(0.55, 0.95, vBulge) * (1.0 - smoothstep(0.95, 1.0, vBulge)) * 0.06;
-  float focusDim = mix(0.68, 1.04, pow(vBulge, 0.85));
-  col = col * focusDim + vec3(lensGlow + sheen + rimSheen);
-  float edge = step(0.004, vUv.x) * step(vUv.x, 0.996) * step(0.006, vUv.y) * step(vUv.y, 0.994);
-  col = mix(col * 0.55, col, edge);
-  outColor = vec4(mix(vec3(0.08), col, uReady), 1.0);
-}`;
-
-    function compile(type, src) {
-      const sh = gl.createShader(type);
-      gl.shaderSource(sh, src);
-      gl.compileShader(sh);
-      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) return null;
-      return sh;
-    }
-    const vs = compile(gl.VERTEX_SHADER, VS);
-    const fs = compile(gl.FRAGMENT_SHADER, FS);
-    if (!vs || !fs) return null;
-    const prog = gl.createProgram();
-    gl.attachShader(prog, vs);
-    gl.attachShader(prog, fs);
-    gl.bindAttribLocation(prog, 0, "aCorner");
-    gl.linkProgram(prog);
-    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
-
-    const u = {};
-    const numU = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS);
-    for (let i = 0; i < numU; i++) {
-      const n = gl.getActiveUniform(prog, i).name;
-      u[n] = gl.getUniformLocation(prog, n);
-    }
-
-    const GX = 32, GY = 16;
-    const verts = [], indices = [];
-    for (let y = 0; y <= GY; y++) {
-      for (let x = 0; x <= GX; x++) verts.push(x / GX, y / GY);
-    }
-    for (let y = 0; y < GY; y++) {
-      for (let x = 0; x < GX; x++) {
-        const a = y * (GX + 1) + x;
-        indices.push(a, a + GX + 1, a + 1, a + 1, a + GX + 1, a + GX + 2);
-      }
-    }
-    const vao = gl.createVertexArray();
-    gl.bindVertexArray(vao);
-    const vbo = gl.createBuffer();
-    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
-    gl.enableVertexAttribArray(0);
-    gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-    const ibo = gl.createBuffer();
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(indices), gl.STATIC_DRAW);
-    const idxCount = indices.length;
-
-    const texMap = new Map();
-    function getTex(workIdx, imgEl) {
-      let rec = texMap.get(workIdx);
-      if (!rec) {
-        const tex = gl.createTexture();
-        gl.bindTexture(gl.TEXTURE_2D, tex);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        rec = { tex, ready: false, ratio: 16 / 10 };
-        texMap.set(workIdx, rec);
-      }
-      if (!rec.ready && imgEl && imgEl.complete && imgEl.naturalWidth > 0) {
-        gl.bindTexture(gl.TEXTURE_2D, rec.tex);
-        gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, imgEl);
-        gl.generateMipmap(gl.TEXTURE_2D);
-        rec.ratio = imgEl.naturalWidth / Math.max(1, imgEl.naturalHeight);
-        rec.ready = true;
-      }
-      return rec;
-    }
-
-    let dirty = true;
-    const splitState = { s: 0, way: 1 };
-    const lightState = { x: 0, y: 0, on: 0 };
-    const lightX = gsap.quickTo(lightState, "x", { duration: 0.45, ease: "power3.out", onUpdate: () => { dirty = true; } });
-    const lightY = gsap.quickTo(lightState, "y", { duration: 0.45, ease: "power3.out", onUpdate: () => { dirty = true; } });
-    const lightOn = gsap.quickTo(lightState, "on", { duration: 0.45, ease: "power2.out", onUpdate: () => { dirty = true; } });
-    let boost = 0, curStrength = 0.92;
-
-    if (finePointer) {
-      filmStage.addEventListener("pointermove", (e) => {
-        const r = filmStage.getBoundingClientRect();
-        lightX(((e.clientX - r.left) / r.width) * 2 - 1);
-        lightY(-(((e.clientY - r.top) / r.height) * 2 - 1));
-        lightOn(1);
-      });
-      filmStage.addEventListener("pointerleave", () => { lightOn(0); });
-    }
-
-    function resize() {
-      viewW = filmStage.clientWidth || innerWidth;
-      viewH = filmStage.clientHeight || 420;
-      const dpr = Math.min(devicePixelRatio || 1, 2);
-      bulgeCanvas.width = Math.max(1, Math.round(viewW * dpr));
-      bulgeCanvas.height = Math.max(1, Math.round(viewH * dpr));
-      dirty = true;
-    }
-    resize();
-
-    function draw(xOff, unit, strength) {
-      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
-      gl.viewport(0, 0, bulgeCanvas.width, bulgeCanvas.height);
-      gl.clearColor(0, 0, 0, 0);
-      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.enable(gl.DEPTH_TEST);
-      gl.depthFunc(gl.LEQUAL);
-      gl.useProgram(prog);
-      gl.bindVertexArray(vao);
-      gl.uniform2f(u.uView, viewW, viewH);
-      gl.uniform1f(u.uUnit, unit);
-      gl.uniform1f(u.uStrength, strength);
-      gl.uniform1f(u.uSplit, splitState.s);
-      gl.uniform1f(u.uSplitWay, splitState.way);
-      gl.uniform2f(u.uLight, lightState.x, lightState.y);
-      gl.uniform1f(u.uLightOn, lightState.on);
-      gl.uniform1i(u.uImage, 0);
-      gl.activeTexture(gl.TEXTURE0);
-
-      const tileY = (viewH - tileH) * 0.5;
-      const tileRatio = tileW / Math.max(1, tileH);
-      const margin = viewW * 0.5 + 80;
-      for (let i = 0; i < tileEls.length; i++) {
-        const tx = i * tileStep + xOff;
-        if (tx + tileW < -margin || tx > viewW + margin) continue;
-        const wIdx = i % wCount;
-        const img = tileEls[i].querySelector("img");
-        const rec = getTex(wIdx, img);
-        let sx = 1, sy = 1, ox = 0, oy = 0;
-        if (rec.ratio > tileRatio) { sx = tileRatio / rec.ratio; ox = (1 - sx) * 0.5; }
-        else { sy = rec.ratio / tileRatio; oy = (1 - sy) * 0.5; }
-        gl.bindTexture(gl.TEXTURE_2D, rec.tex);
-        gl.uniform1f(u.uReady, rec.ready ? 1 : 0);
-        gl.uniform2f(u.uUvScale, sx, sy);
-        gl.uniform2f(u.uUvOffset, ox, oy);
-        gl.uniform4f(u.uRect, tx, tileY, tileW, tileH);
-        gl.drawElements(gl.TRIANGLES, idxCount, gl.UNSIGNED_SHORT, 0);
-      }
-    }
-
-    filmTrack.addEventListener("load", () => { dirty = true; }, true);
-    bulgeCanvas.addEventListener("webglcontextlost", (e) => {
-      e.preventDefault();
-      filmStage.classList.remove("has-bulge");
-    });
-
-    filmStage.classList.add("has-bulge");
-
-    return {
-      resize,
-      markDirty() { dirty = true; },
-      tick(dt, velPx) {
-        const speed = Math.abs(velPx);
-        const baseBulge = innerWidth < 700 ? 0.78 : 0.92;
-        const unit = Math.min(Math.max(tileW * 0.85, 160), viewW * 0.24);
-        if (speed > 20) {
-          boost = Math.max(boost, Math.min(1, speed / 1500));
-          const sAmt = Math.min(1, speed / 1100);
-          if (sAmt > splitState.s) {
-            splitState.s = sAmt;
-            splitState.way = velPx > 0 ? 1 : -1;
-            gsap.to(splitState, { s: 0, duration: 0.75, ease: "sine.inOut", overwrite: true, onUpdate: () => { dirty = true; } });
-          }
-        }
-        boost *= Math.exp(-dt * 4.5);
-        if (boost < 0.002) boost = 0;
-        const targetS = baseBulge + (2.35 - baseBulge) * boost;
-        if (Math.abs(targetS - curStrength) > 0.002) {
-          curStrength += (targetS - curStrength) * (1 - Math.exp(-dt * 9));
-          dirty = true;
-        }
-        if (dirty || speed > 0.5 || splitState.s > 0.002) {
-          dirty = false;
-          draw(stripX, unit, curStrength);
-        }
-      },
-      hitTest(clientX) {
-        const r = filmStage.getBoundingClientRect();
-        const x = clientX - r.left;
-        let best = -1, bestDist = Infinity;
-        for (let i = 0; i < tileEls.length; i++) {
-          const cx = i * tileStep + stripX + tileW * 0.5;
-          const d = Math.abs(x - cx);
-          if (d < bestDist) { bestDist = d; best = i; }
-        }
-        return best;
-      }
-    };
-  }
-
-  function wrapStripX(x) {
-    // 始终保持位于中间副本（第 1 组）附近，实现无缝无限循环
-    const min = -loopW * 1.5 + viewW * 0.5;
-    const max = -loopW * 0.5 + viewW * 0.5;
-    while (x < min) x += loopW;
-    while (x > max) x -= loopW;
-    return x;
-  }
-
-  function centerTileX(tileIndex) {
-    return viewW * 0.5 - tileW * 0.5 - tileIndex * tileStep;
-  }
-
-  function measureFilm() {
-    const sample = tileEls[0];
-    viewW = filmStage.clientWidth || innerWidth;
-    viewH = filmStage.clientHeight || 420;
-    tileW = sample ? sample.offsetWidth : Math.min(336, Math.max(250, innerWidth * 0.22));
-    tileH = sample ? sample.offsetHeight : Math.round(tileW * 10 / 16);
-    tileStep = tileW + stripGap;
-    loopW = wCount * tileStep;
-    const active = fActiveIdx < 0 ? 0 : fActiveIdx;
-    stripX = prevStripX = centerTileX(wCount + active);
-    filmTrack.style.transform = `translate3d(${stripX.toFixed(1)}px,0,0)`;
-    if (bulgeEngine) { bulgeEngine.resize(); bulgeEngine.markDirty(); }
-  }
-
-  bulgeEngine = createBulgeEngine();
-  measureFilm();
-  addEventListener("resize", measureFilm);
-
-  function updateActiveFromStrip() {
-    const centerInTrack = viewW * 0.5 - stripX - tileW * 0.5;
-    const rawIdx = Math.round(centerInTrack / tileStep);
-    const idx = mod(rawIdx, wCount);
-    setFilmCaption(idx);
-    return rawIdx;
-  }
-
-  function glideStripToTile(tileIdx) {
-    if (stripGlide) stripGlide.kill();
-    const target = centerTileX(tileIdx);
-    const p = { x: stripX };
-    stripGlide = gsap.to(p, {
-      x: target,
+  function glideFilmTo(target) {
+    if (fGlideTween) fGlideTween.kill();
+    const proxy = { v: fPos };
+    fTarget = target;
+    fGlideTween = gsap.to(proxy, {
+      v: target,
       duration: reduce ? 0 : 0.72,
       ease: "power3.out",
       onUpdate: () => {
-        stripX = p.x;
-        filmTrack.style.transform = `translate3d(${stripX.toFixed(1)}px,0,0)`;
-        updateActiveFromStrip();
-        if (bulgeEngine) bulgeEngine.markDirty();
+        fPos = proxy.v;
+        fDirty = true;
       },
       onComplete: () => {
-        stripX = wrapStripX(target);
-        prevStripX = stripX;
-        filmTrack.style.transform = `translate3d(${stripX.toFixed(1)}px,0,0)`;
-        stripGlide = null;
-        if (bulgeEngine) bulgeEngine.markDirty();
+        fPos = target;
+        fGlideTween = null;
+        fDirty = true;
       }
     });
   }
 
-  ScrollTrigger.create({
-    trigger: "#works",
-    start: "top bottom",
-    end: "bottom top",
-    onToggle: (self) => {
-      worksVisible = self.isActive;
-      if (worksVisible && bulgeEngine) bulgeEngine.markDirty();
+  let fPrevPos = fPos;
+  function renderFilmFrame() {
+    const mobile = innerWidth < 700;
+    const gap = mobile ? 14 : 24;
+    const sliceVis = fCardW * (mobile ? 0.44 : 0.34);
+    const firstStep = fCardW * 0.5 + gap + sliceVis * 0.5;
+    const outerStep = sliceVis + gap;
+    const half = wCount / 2;
+    const activeIdx = mod(Math.round(fPos), wCount);
+    const maxInsetX = mobile ? 28 : 33;
+
+    for (let i = 0; i < wCount; i++) {
+      const c = filmCards[i];
+      const d = mod(i - fPos + half, wCount) - half;
+      const absD = Math.abs(d);
+      if (absD > 3.1) { c.style.visibility = "hidden"; continue; }
+      c.style.visibility = "visible";
+
+      const sgn = Math.sign(d);
+      const tx = sgn * (Math.min(absD, 1) * firstStep + Math.max(0, absD - 1) * outerStep);
+      const focus = Math.exp(-(absD * absD) * 2.15);
+      const insetX = (1 - focus) * maxInsetX;
+      const insetY = (1 - focus) * 5.5;
+      const rad = 12 + 4 * focus;
+      const sc = 0.9 + 0.1 * focus;
+      const op = gsap.utils.clamp(0, 1, 0.45 + 0.55 * focus);
+
+      c.style.clipPath = `inset(${insetY.toFixed(2)}% ${insetX.toFixed(2)}% ${insetY.toFixed(2)}% ${insetX.toFixed(2)}% round ${rad.toFixed(1)}px)`;
+      const isCenter = i === activeIdx && absD < 0.35;
+      const tiltPart = isCenter && !reduce && finePointer && (Math.abs(fTilt.rx) > 0.02 || Math.abs(fTilt.ry) > 0.02)
+        ? ` perspective(1200px) rotateY(${fTilt.ry.toFixed(2)}deg) rotateX(${fTilt.rx.toFixed(2)}deg)`
+        : "";
+      c.style.transform = `translate3d(calc(-50% + ${tx.toFixed(1)}px), -50%, 0)${tiltPart} skewX(${fSkew.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
+      c.style.opacity = op.toFixed(3);
+      c.style.zIndex = String(Math.round(focus * 100));
+
+      const img = filmImgs[i];
+      if (img) {
+        if (!reduce) {
+          img.style.transform = `translate3d(${(-gsap.utils.clamp(-2, 2, d) * 32).toFixed(1)}px, 0, 0) scale(1.12)`;
+        }
+        img.style.filter = absD < 0.08
+          ? "none"
+          : `saturate(${(0.28 + 0.72 * focus).toFixed(2)}) brightness(${(0.54 + 0.46 * focus).toFixed(2)})`;
+      }
     }
+    setFilmCaption(activeIdx);
+  }
+
+  gsap.ticker.add(() => {
+    const vel = (fPos - fPrevPos) * 16;
+    fPrevPos = fPos;
+    const moved = Math.abs(vel) > 0.002;
+    if (!moved && !fDirty && fSkew === 0) return;
+    fDirty = false;
+
+    if (!reduce) {
+      if (Math.abs(vel) > 0.04) fSkew = gsap.utils.clamp(-4.5, 4.5, -vel * 4.5);
+      else fSkew = Math.abs(fSkew) > 0.02 ? fSkew * 0.82 : 0;
+    }
+    renderFilmFrame();
   });
 
-  gsap.ticker.add((_, dms) => {
-    if (!worksVisible && !fDragging) return;
-    const dt = Math.min(0.05, dms / 1000);
-    const velPx = dt > 0 ? (stripX - prevStripX) / dt : 0;
-    prevStripX = stripX;
-    if (bulgeEngine) bulgeEngine.tick(dt, velPx);
-  });
+  renderFilmFrame();
 
   const filmProxy = document.createElement("div");
-  let fStartX = 0;
+  let fStartPos = 0;
   Draggable.create(filmProxy, {
     type: "x",
     trigger: filmStage,
     minimumMovement: 4,
     inertia: true,
-    dragResistance: 0.06,
+    dragResistance: 0.08,
+    snap: (v) => Math.round(v / fStepDrag) * fStepDrag,
     onPress() {
-      if (stripGlide) { stripGlide.kill(); stripGlide = null; }
-      fStartX = stripX;
+      if (fGlideTween) { fGlideTween.kill(); fGlideTween = null; }
+      fStartPos = fPos;
       fDragging = true;
       fDragMoved = false;
+      fTiltRX(0); fTiltRY(0);
       gsap.set(filmProxy, { x: 0 });
       filmStage.classList.add("is-dragging");
     },
     onDrag() {
       if (Math.abs(this.x) > 5) fDragMoved = true;
-      stripX = wrapStripX(fStartX + this.x);
-      filmTrack.style.transform = `translate3d(${stripX.toFixed(1)}px,0,0)`;
-      updateActiveFromStrip();
-      if (bulgeEngine) bulgeEngine.markDirty();
+      fPos = fTarget = fStartPos - this.x / fStepDrag;
+      fDirty = true;
     },
     onThrowUpdate() {
-      stripX = wrapStripX(fStartX + this.x);
-      filmTrack.style.transform = `translate3d(${stripX.toFixed(1)}px,0,0)`;
-      updateActiveFromStrip();
-      if (bulgeEngine) bulgeEngine.markDirty();
+      fPos = fTarget = fStartPos - this.x / fStepDrag;
+      fDirty = true;
+    },
+    onDragEnd() {
+      fDragging = false;
+      filmStage.classList.remove("is-dragging");
     },
     onThrowComplete() {
       fDragging = false;
       filmStage.classList.remove("is-dragging");
+      fPos = fTarget = Math.round(fPos);
       gsap.set(filmProxy, { x: 0 });
-      glideStripToTile(updateActiveFromStrip());
+      fDirty = true;
     },
     onRelease() {
       if (!this.isThrowing) {
         fDragging = false;
         filmStage.classList.remove("is-dragging");
-        glideStripToTile(updateActiveFromStrip());
+        glideFilmTo(Math.round(fPos));
       }
     }
   });
@@ -1288,34 +1037,25 @@ void main() {
     type: "wheel",
     onWheel: (self) => {
       if (Math.abs(self.deltaX) > Math.abs(self.deltaY) && Math.abs(self.deltaX) > 2) {
-        if (stripGlide) { stripGlide.kill(); stripGlide = null; }
-        stripX = wrapStripX(stripX - self.deltaX * 1.15);
-        filmTrack.style.transform = `translate3d(${stripX.toFixed(1)}px,0,0)`;
-        updateActiveFromStrip();
-        if (bulgeEngine) bulgeEngine.markDirty();
+        if (fGlideTween) { fGlideTween.kill(); fGlideTween = null; }
+        fPos = fTarget = fPos + self.deltaX / (fStepDrag * 0.85);
+        fDirty = true;
         clearTimeout(filmStage._t);
-        filmStage._t = setTimeout(() => { glideStripToTile(updateActiveFromStrip()); }, 140);
+        filmStage._t = setTimeout(() => { glideFilmTo(Math.round(fPos)); }, 130);
       }
     }
   });
 
-  filmStage.addEventListener("click", (e) => {
-    if (fDragMoved) { e.preventDefault(); return; }
-    let clickedTile = -1;
-    if (bulgeEngine) clickedTile = bulgeEngine.hitTest(e.clientX);
-    else {
-      const card = e.target.closest(".film-card");
-      if (card) clickedTile = tileEls.indexOf(card);
-    }
-    if (clickedTile < 0) return;
-    const centerRaw = Math.round((viewW * 0.5 - stripX - tileW * 0.5) / tileStep);
-    if (clickedTile !== centerRaw) {
-      e.preventDefault();
-      glideStripToTile(clickedTile);
-    } else if (bulgeEngine) {
-      const w = works[mod(clickedTile, wCount)];
-      if (w?.href) window.open(w.href, "_blank", "noopener");
-    }
+  filmCards.forEach((el, i) => {
+    el.addEventListener("click", (e) => {
+      if (fDragMoved) { e.preventDefault(); return; }
+      const half = wCount / 2;
+      const d = mod(i - fPos + half, wCount) - half;
+      if (Math.abs(d) > 0.35) {
+        e.preventDefault();
+        glideFilmTo(Math.round(fPos + d));
+      }
+    });
   });
 
   // === 5. 调色：无图、无色块 · 长虹玻璃光学棱镜 + GSAP MorphSVG/DrawSVG 实时曲线 + 纯单色列表 ===

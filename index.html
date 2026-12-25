@@ -34,7 +34,7 @@
   </header>
 
   <main>
-    <!-- 器材：流光光环画布 + 设备内嵌于 Vaso 液态玻璃圆环 + iPhone 三格分类滚轮 -->
+    <!-- 器材：流光光环画布（三段呼吸光弧）+ iPhone 三格液态玻璃分类滚轮 + 3D 轮盘 -->
     <section id="gear" class="showroom">
       <canvas id="aura" aria-hidden="true"></canvas>
       <div class="floor-glow" aria-hidden="true"></div>
@@ -54,7 +54,6 @@
         <div class="gear-stage" id="gear-stage" role="region" aria-roledescription="轮播" aria-label="器材展示">
           <div class="gear-track" id="gear-track"></div>
         </div>
-        <div class="gear-glass-orb" id="gear-glass-orb" aria-hidden="true"></div>
         <button type="button" class="stage-arrow is-prev" id="gear-prev" aria-label="上一件">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
         </button>
@@ -73,20 +72,18 @@
       </div>
     </section>
 
-    <!-- 作品：davidguba 式 WebGL2 凸镜放大轮播 + 色散光感 + 电影杂色 -->
+    <!-- 作品：水平光圈快门序列 + 环境色彩弥散 + 惯性拖拽 -->
     <section id="works" class="section works">
       <div class="works-amb" aria-hidden="true">
         <img class="works-amb-img" id="works-amb-a" src="assets/media/film-01.webp" alt="">
         <img class="works-amb-img" id="works-amb-b" src="assets/media/film-01.webp" alt="">
       </div>
-      <canvas id="works-grain" class="works-grain" aria-hidden="true"></canvas>
 
       <div class="sec-head">
         <h2>作品<i aria-hidden="true"></i></h2>
       </div>
       <div class="film-stage" id="film-stage" role="region" aria-roledescription="轮播" aria-label="作品放映">
         <div class="film-track" id="film-track"></div>
-        <canvas id="works-bulge" class="works-bulge" aria-hidden="true"></canvas>
       </div>
       <div class="film-caption">
         <a id="film-link" href="https://www.douyin.com/video/7704967754818647801" target="_blank" rel="noopener">
