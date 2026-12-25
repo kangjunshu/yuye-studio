@@ -1,41 +1,57 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-mode="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>裕野 · 器材</title>
+  <title>YUYE · 器材</title>
   <link rel="icon" href="assets/media/yuye.jpeg">
+  <script>try{var m=localStorage.yuyeStudioMode;if(m==='light'||m==='dark')document.documentElement.dataset.mode=m}catch{}</script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="topbar">
-    <a class="brand" href="#gear" aria-label="裕野">
-      <img src="assets/media/yuye.jpeg" alt="">
-      <span>裕野</span>
-    </a>
-    <nav class="nav-pill" aria-label="导航">
-      <a href="#gear" class="is-active" data-nav="gear">器材</a>
-      <a href="#works" data-nav="works">作品</a>
-      <a href="#luts" data-nav="luts">调色</a>
+  <!-- 1:1 复刻首页顶栏、字体、蓝点字标与两层毛玻璃 -->
+  <header>
+    <div class="nav-blur" aria-hidden="true"><i></i><i></i></div>
+    <nav>
+      <a href="#gear"><img src="assets/media/yuye.jpeg" alt="">YUYE</a>
+      <a href="#gear">器材</a>
+      <a href="#works">作品</a>
+      <a href="#luts">调色</a>
+      <button id="mode" type="button" aria-label="浅色模式">
+        <svg class="icon moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 14.2A9 9 0 0 1 9.8 3.3a9 9 0 1 0 10.9 10.9Z"/></svg>
+        <svg class="icon sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/></svg>
+      </button>
+      <button id="find" type="button" aria-label="搜索">
+        <svg class="icon search" aria-hidden="true" viewBox="0 0 24 24"><path d="M18 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 0 1 15 0M16 16l5 5"/></svg>
+      </button>
+      <button id="menu" type="button" aria-label="菜单">
+        <svg class="icon menu" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+      </button>
     </nav>
-    <div class="topbar-spacer" aria-hidden="true"></div>
   </header>
 
   <main>
-    <!-- 器材：大疆商城式 3D 透明底轮换展示台 -->
+    <!-- 器材：流光光环画布 + 大疆商城式 3D 透明底轮盘 + 镜面地面 + Flip 全景阵列 -->
     <section id="gear" class="showroom">
+      <canvas id="aura" aria-hidden="true"></canvas>
       <div class="gear-bg-word" id="gear-bg-word" aria-hidden="true">影像</div>
       <div class="floor-glow" aria-hidden="true"></div>
 
-      <div class="gear-tabs" id="gear-tabs" role="tablist" aria-label="器材分类"></div>
+      <div class="gear-controls">
+        <div class="gear-tabs" id="gear-tabs" role="tablist" aria-label="器材分类"></div>
+        <button type="button" class="view-toggle" id="view-toggle" aria-label="切换全景阵列" aria-pressed="false" title="切换阵列">
+          <svg class="icon ico-grid" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>
+          <svg class="icon ico-orbit" viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="9" ry="4"/><circle cx="12" cy="12" r="2.2"/></svg>
+        </button>
+      </div>
 
       <div class="gear-stage" id="gear-stage" role="region" aria-roledescription="轮播" aria-label="器材展示">
         <div class="gear-track" id="gear-track"></div>
         <button type="button" class="stage-arrow is-prev" id="gear-prev" aria-label="上一件">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
         </button>
         <button type="button" class="stage-arrow is-next" id="gear-next" aria-label="下一件">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
         </button>
       </div>
 
@@ -49,10 +65,13 @@
       </div>
     </section>
 
-    <!-- 作品：全宽胶片带 -->
+    <!-- 作品：弧面透视胶片带 -->
     <section id="works" class="section works">
-      <h2 class="sec-title">作品</h2>
+      <div class="sec-head">
+        <h2>作品<i aria-hidden="true"></i></h2>
+      </div>
       <div class="film-stage" id="film-stage" role="region" aria-roledescription="轮播" aria-label="作品放映">
+        <div class="film-glow" id="film-glow" aria-hidden="true"></div>
         <div class="film-track" id="film-track"></div>
       </div>
       <div class="film-caption">
@@ -63,9 +82,11 @@
       </div>
     </section>
 
-    <!-- 调色：前后对比 + 空 .cube 占位 -->
+    <!-- 调色：光学玻璃对比滑杆 + 首页流光扫边预设卡 -->
     <section id="luts" class="section luts">
-      <h2 class="sec-title">调色</h2>
+      <div class="sec-head">
+        <h2>调色<i aria-hidden="true"></i></h2>
+      </div>
 
       <div class="lut-wrap">
         <div class="lut-stage" id="lut-stage" aria-label="调色前后对比">
@@ -78,27 +99,43 @@
           <span class="lut-label is-right" id="lut-label-r">北部湾蓝调</span>
           <div class="lut-divider" id="lut-divider" role="slider" tabindex="0" aria-label="对比滑杆" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
             <span class="lut-knob">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l-5-5 5-5M14 7l5 5-5 5"/></svg>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 17l-5-5 5-5M14 7l5 5-5 5"/></svg>
             </span>
           </div>
         </div>
 
         <div class="lut-stills" id="lut-stills" aria-label="切换样片"></div>
-
         <div class="lut-list" id="lut-list"></div>
       </div>
     </section>
   </main>
 
-  <footer class="foot">
-    <div class="foot-inner">
-      <span>裕野</span>
-      <div>
-        <a href="https://kangjs.cc/" target="_blank" rel="noopener">主站</a>
-        <a href="https://kangjs.cc/blog/" target="_blank" rel="noopener">博客</a>
+  <footer>
+    <span class="foot-brand">裕野</span>
+    <a href="https://kangjs.cc/" target="_blank" rel="noopener">主站</a>
+    <a href="https://kangjs.cc/blog/" target="_blank" rel="noopener">博客</a>
+    <a href="https://github.com/kangjunshu" target="_blank" rel="noopener">GitHub</a>
+  </footer>
+
+  <!-- 1:1 复刻首页全屏导航与检索弹窗 -->
+  <dialog aria-label="全屏导航">
+    <div class="panel">
+      <button id="close" type="button" aria-label="关闭">
+        <svg class="icon close" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></svg>
+      </button>
+      <div id="links">
+        <a href="#gear">器材<svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+        <a href="#works">作品<svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+        <a href="#luts">调色<svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+        <a href="https://kangjs.cc/">主站<svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+        <a href="https://kangjs.cc/blog/">博客<svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg></a>
+      </div>
+      <div id="search">
+        <input type="text" placeholder="检索" aria-label="检索">
+        <div id="results"></div>
       </div>
     </div>
-  </footer>
+  </dialog>
 
   <script src="vendor/gsap/gsap.min.js"></script>
   <script src="vendor/gsap/ScrollTrigger.min.js"></script>
