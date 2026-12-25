@@ -635,22 +635,29 @@ footer{position:relative;padding:36px 0 56px;gap:24px;border-top:1px solid var(-
 
 #page-veil{
  position:fixed;inset:-22% 0;z-index:999;pointer-events:none;visibility:hidden;overflow:hidden;
- background:radial-gradient(ellipse at 16% 70%,#154c82,transparent 62%),#0c203e;
- -webkit-mask-image:linear-gradient(transparent,#000 15% 85%,transparent);
- mask-image:linear-gradient(transparent,#000 15% 85%,transparent)
+ background:
+  radial-gradient(ellipse 90% 55% at 22% 72%,#1d57b8 0%,transparent 64%),
+  radial-gradient(ellipse 85% 55% at 78% 28%,#1084b8 0%,transparent 60%),
+  #081326;
+ -webkit-mask-image:linear-gradient(transparent 0%,rgba(0,0,0,.6) 10%,#000 20%,#000 80%,rgba(0,0,0,.6) 90%,transparent 100%);
+ mask-image:linear-gradient(transparent 0%,rgba(0,0,0,.6) 10%,#000 20%,#000 80%,rgba(0,0,0,.6) 90%,transparent 100%)
 }
 #page-veil.is-active,html.from-home #page-veil{visibility:visible;pointer-events:auto}
 #page-veil::before,#page-veil::after{content:"";position:absolute;inset:0}
 #page-veil::before{
  display:none;
- background:radial-gradient(ellipse 50% 15% at 42% 58%,#d0f4ffea,transparent 92%),
- radial-gradient(ellipse 55% 31% at 75% 45%,#2ea3d6,transparent),
- radial-gradient(ellipse 48% 33% at 32% 54%,#416fdd,transparent);
+ background:
+  radial-gradient(ellipse 64% 26% at 54% 48%,#a6ebffbb 0%,transparent 72%),
+  radial-gradient(ellipse 68% 36% at 72% 40%,#29bce6cc 0%,transparent 68%),
+  radial-gradient(ellipse 62% 38% at 32% 58%,#3c78f5d4 0%,transparent 70%),
+  radial-gradient(ellipse 52% 32% at 22% 40%,#6f62f299 0%,transparent 68%);
+ filter:blur(22px);
  animation:prism-drift 2.4s ease-in-out infinite alternate;
  animation-delay:var(--prism-time,0s)
 }
 #page-veil.is-active::before,html.from-home #page-veil::before{display:block}
-#page-veil::after{background:repeating-linear-gradient(90deg,#ffffff11 0,#ffffff03 6px,#00000025 15px,#ffffff06 22px,#ffffff11 26px)}
+#page-veil::after{background:radial-gradient(ellipse 75% 40% at 50% 50%,#e0f4ff26 0%,transparent 74%)}
+#page-veil .veil-breeze{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:2}
 #page-veil.outgoing{animation:veil-cover .42s cubic-bezier(.43,0,.19,1) both}
 #page-veil.incoming{animation:veil-reveal .51s cubic-bezier(.45,0,.18,1) both}
 @keyframes veil-cover{from{transform:translate3d(0,86%,0)}to{transform:translate3d(0,0,0)}}
