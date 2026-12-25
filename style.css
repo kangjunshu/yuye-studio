@@ -632,18 +632,28 @@ footer{position:relative;padding:36px 0 56px;gap:24px;border-top:1px solid var(-
 }
 
 /* Canvas 流云与色桥转场（进入主站 / 从主站到达） */
-#page-veil{
-  position:fixed;inset:0;z-index:999;pointer-events:none;
-  visibility:hidden;opacity:0;
-}
-#page-veil.is-active{visibility:visible;opacity:1}
-#page-veil canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-html.from-home #page-veil{visibility:visible;opacity:1;background:#050608}
-html.from-home #page-veil.is-clearing{background:transparent}
-main.is-entering{opacity:0;transform:scale(.978)}
-main.is-entering.is-in{opacity:1;transform:none;transition:opacity .52s cubic-bezier(.22,1,.36,1),transform .58s cubic-bezier(.22,1,.36,1)}
-main.is-leaving{opacity:.72;transform:translateY(-14px) scale(.985);transition:transform .56s cubic-bezier(.22,1,.36,1),opacity .45s ease}
 
+#page-veil{
+ position:fixed;inset:0;z-index:999;pointer-events:none;overflow:hidden;
+ visibility:hidden;opacity:0;background:#101c34;
+}
+#page-veil.is-active,html.from-home #page-veil{visibility:visible;opacity:1;pointer-events:auto}
+#page-veil::before{
+ content:"";position:absolute;inset:-16% -24%;
+ background:radial-gradient(ellipse 48% 12% at 46% 50%,#91e4ff7a,transparent 85%),
+ radial-gradient(ellipse 37% 20% at 67% 49%,#5269eaab,transparent),
+ radial-gradient(ellipse 48% 26% at 35% 52%,#167ac4c9,transparent);
+ transform:rotate(-13deg);will-change:auto
+}
+#page-veil.outgoing{animation:veil-cover .5s ease-in both}
+#page-veil.outgoing::before{animation:veil-rise .5s cubic-bezier(.2,.53,.26,1) both}
+#page-veil.incoming{animation:veil-reveal .59s cubic-bezier(.35,0,.22,1) both}
+#page-veil.incoming::before{animation:veil-away .59s ease-in both}
+@keyframes veil-cover{from{opacity:0}70%{opacity:.96}to{opacity:1}}
+@keyframes veil-rise{from{transform:translate3d(0,49%,0) rotate(-8deg) scaleY(.48)}to{transform:rotate(-13deg)}}
+@keyframes veil-reveal{from{opacity:1}to{opacity:0}}
+@keyframes veil-away{from{transform:rotate(-13deg)}to{transform:translate3d(0,-46%,0) rotate(-17deg) scaleY(1.45)}}
+@media(prefers-reduced-motion:reduce){#page-veil{display:none}}
 @media(min-width:701px){
   .showroom:not(.is-grid),.works,.luts{height:100svh}
 }

@@ -1262,281 +1262,43 @@
 
   // === 6. 滑至底部继续上滑返回 YUYE 首页 + Canvas 流云与色桥转场 ===
   const veil = $("#page-veil");
-  const veilCanvas = $("#veil-canvas");
-  const veilCtx = veilCanvas ? veilCanvas.getContext("2d") : null;
-  const mainEl = $("main");
   const backHome = $("#back-home");
   const homeCue = $("#home-cue");
   const lutsSection = $("#luts");
   const HOME_BASE = "https://kangjs.cc/";
   let leavingHome = false;
-  let veilRAF = 0;
 
-  const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
-  const smoothstep = (v) => { const t = clamp01(v); return t * t * (3 - 2 * t); };
-  const easeOutCubic = (v) => 1 - Math.pow(1 - clamp01(v), 3);
-  const easeInOutCubic = (v) => {
-    const t = clamp01(v);
-    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-  };
-  const mixRGB = (a, b, t) => [
-    Math.round(a[0] + (b[0] - a[0]) * t),
-    Math.round(a[1] + (b[1] - a[1]) * t),
-    Math.round(a[2] + (b[2] - a[2]) * t)
-  ];
-
-  function bridgeColor(src, dst, t) {
-    const u = smoothstep(t);
-    const srcDark = (src[0] + src[1] + src[2]) < 360;
-    const dstDark = (dst[0] + dst[1] + dst[2]) < 360;
-    if (srcDark && !dstDark) {
-      // 黑转白：经过冷暮蓝 → 浅雾蓝
-      if (u < 0.36) return mixRGB(src, [22, 36, 58], u / 0.36);
-      if (u < 0.72) return mixRGB([22, 36, 58], [205, 224, 245], (u - 0.36) / 0.36);
-      return mixRGB([205, 224, 245], dst, (u - 0.72) / 0.28);
-    }
-    if (!srcDark && dstDark) {
-      // 白转黑：经过浅雾蓝 → 深暮蓝
-      if (u < 0.32) return mixRGB(src, [205, 224, 245], u / 0.32);
-      if (u < 0.70) return mixRGB([205, 224, 245], [27, 41, 61], (u - 0.32) / 0.38);
-      return mixRGB([27, 41, 61], dst, (u - 0.70) / 0.30);
-    }
-    if (srcDark && dstDark) {
-      // 黑转黑：经过深海暗蓝微光过渡
-      if (u < 0.5) return mixRGB(src, [13, 19, 29], u / 0.5);
-      return mixRGB([13, 19, 29], dst, (u - 0.5) / 0.5);
-    }
-    return mixRGB(src, dst, u);
+ function resetVeil(){
+  root.classList.remove('from-home')
+  veil?.classList.remove('is-active','incoming','outgoing')
+ }
+ function glide(out,url){
+  if(!veil||reduce||!veil.getAnimations){
+   resetVeil()
+   if(out)location.assign(url)
+   return
   }
-
-  function sizeVeil() {
-    if (!veilCanvas || !veilCtx) return { w: 0, h: 0 };
-    const dpr = Math.min(devicePixelRatio || 1, 1.5);
-    const w = innerWidth;
-    const h = innerHeight;
-    const tw = Math.round(w * dpr);
-    const th = Math.round(h * dpr);
-    if (veilCanvas.width !== tw || veilCanvas.height !== th) {
-      veilCanvas.width = tw;
-      veilCanvas.height = th;
-    }
-    veilCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    return { w, h };
+  veil.classList.remove('incoming','outgoing')
+  veil.classList.add('is-active',out?'outgoing':'incoming')
+  const animation=veil.getAnimations().find(a=>a.animationName===(out?'veil-cover':'veil-reveal'))
+  const done=()=>{
+   if(out)location.assign(url)
+   else if(!veil.classList.contains('outgoing'))resetVeil()
   }
+  if(animation)animation.finished.then(done,()=>{if(out)done()})
+  else done()
+ }
 
-  function clearVeil() {
-    if (veilRAF) { cancelAnimationFrame(veilRAF); veilRAF = 0; }
-    if (veilCtx && veilCanvas) {
-      veilCtx.setTransform(1, 0, 0, 1, 0, 0);
-      veilCtx.clearRect(0, 0, veilCanvas.width, veilCanvas.height);
-    }
+  if(root.classList.contains('from-home')){
+   const clean=new URL(location.href)
+   clean.searchParams.delete('from')
+   clean.searchParams.delete('homeMode')
+   history.replaceState(null,'',clean.pathname+clean.search+clean.hash)
+   requestAnimationFrame(()=>glide(false))
   }
-
-  const SPECTRUM_PALETTE = ["#475aff", "#3986ff", "#04c6fa", "#36e7c0", "#ffcd61", "#ff8198", "#ac6bff", "#475aff"];
-
-  function makeSpectrumGradient(ctx, x0, x1, y, phase, alpha, edgePower = 1.4) {
-    const grad = ctx.createLinearGradient(x0, y, x1, y);
-    const offset = ((0.98 - 0.09 * phase + 100) % 1) * 7;
-    const stops = 36;
-    for (let i = 0; i <= stops; i++) {
-      const t = i / stops;
-      const n = (t * 4.8 + offset) % 7;
-      const k = Math.floor(n);
-      const f = n - k;
-      const rgb = [1, 3, 5].map((j) => {
-        const a = parseInt(SPECTRUM_PALETTE[k].slice(j, j + 2), 16);
-        const b = parseInt(SPECTRUM_PALETTE[k + 1].slice(j, j + 2), 16);
-        return Math.round(a + (b - a) * f);
-      });
-      const env = Math.pow(Math.sin(t * Math.PI), edgePower) * alpha;
-      grad.addColorStop(t, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${env.toFixed(3)})`);
-    }
-    return grad;
-  }
-
-  function drawBottomLine(ctx, w, y, halfW, alpha, ripple, phase, lightTone) {
-    if (alpha <= 0.005 || halfW <= 2) return;
-    const cx = w * 0.5;
-    const segs = 36;
-    const isLight = lightTone > 0.5;
-    ctx.save();
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-
-    const grad = makeSpectrumGradient(ctx, cx - halfW, cx + halfW, y, phase, alpha * (isLight ? 0.88 : 1.0), 1.0);
-    const trace = () => {
-      ctx.beginPath();
-      for (let i = 0; i <= segs; i++) {
-        const t = i / segs;
-        const x = cx - halfW + t * halfW * 2;
-        const env = Math.sin(t * Math.PI);
-        const dy = ripple > 0.001
-          ? Math.sin(t * Math.PI * 2.6 - phase * 4.2) * ripple * env
-          : 0;
-        if (i === 0) ctx.moveTo(x, y + dy);
-        else ctx.lineTo(x, y + dy);
-      }
-    };
-
-    // 柔光彩虹外晕
-    trace();
-    ctx.strokeStyle = grad;
-    ctx.lineWidth = isLight ? 8 : 11;
-    ctx.globalAlpha = isLight ? 0.18 : 0.24;
-    ctx.stroke();
-
-    // 彩虹主丝线
-    trace();
-    ctx.lineWidth = 2.0;
-    ctx.globalAlpha = 1;
-    ctx.stroke();
-
-    // 行进白光高光点
-    const glint = ctx.createLinearGradient(cx - halfW, y, cx + halfW, y);
-    const gp = 0.25 + 0.5 * (0.5 + 0.5 * Math.sin(phase * 1.8));
-    glint.addColorStop(0, "rgba(255,255,255,0)");
-    glint.addColorStop(Math.max(0.05, gp - 0.16), "rgba(255,255,255,0)");
-    glint.addColorStop(gp, `rgba(255,255,255,${(alpha * (isLight ? 0.65 : 0.9)).toFixed(3)})`);
-    glint.addColorStop(Math.min(0.95, gp + 0.16), "rgba(255,255,255,0)");
-    glint.addColorStop(1, "rgba(255,255,255,0)");
-    trace();
-    ctx.strokeStyle = glint;
-    ctx.lineWidth = 1.4;
-    ctx.globalAlpha = 1;
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  function drawPrismCloud(ctx, w, h, cx, cy, scale, alpha, phase, lightTone) {
-    if (alpha <= 0.004) return;
-    const isLight = lightTone > 0.5;
-    const mobile = w < 700;
-    const spanW = Math.min(w * (mobile ? 0.92 : 0.78), 760) * scale;
-    const spanH = Math.min(h * (mobile ? 0.22 : 0.24), 210) * scale;
-    const stops = makeSpectrumGradient(ctx, cx - spanW * 0.5, cx + spanW * 0.5, cy, phase, 1, 1.6);
-
-    const N = mobile ? 42 : 64;
-    const pts = [];
-    for (let j = 0; j <= N; j++) {
-      const u = j / N;
-      const env = Math.pow(Math.sin(u * Math.PI), 1.35);
-      const v = u * 5.2 - phase * 2.1;
-      const y = cy + (0.18 * Math.sin(v) + 0.08 * Math.sin(v * 1.55 + phase * 1.1)) * spanH * env;
-      const sp = 0.52 * spanH * env * (0.46 + 0.54 * Math.cos(3.4 * u - phase * 1.55 + 0.35));
-      const bend = 0.14 * spanH * env * Math.sin(v + phase * 0.8);
-      pts.push([cx + (u - 0.5) * spanW, y, sp, bend]);
-    }
-    const trace = (a, lw, col, al) => {
-      ctx.strokeStyle = col;
-      ctx.lineWidth = lw;
-      ctx.globalAlpha = al;
-      ctx.beginPath();
-      for (let i = 0; i < pts.length; i++) {
-        const [X, Y, S, B] = pts[i];
-        const yy = Y + a * S + B * (1 - a * a);
-        if (i === 0) ctx.moveTo(X, yy);
-        else ctx.lineTo(X, yy);
-      }
-      ctx.stroke();
-    };
-
-    ctx.save();
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-
-    // 8 层柔和彩虹弥散雾晕
-    for (let j = 8; j >= 1; j--) {
-      trace(0, spanH * j * 0.095, stops, alpha * (isLight ? 0.046 : 0.058) * (1 - j * 0.085));
-    }
-
-    // 38 道丝绸感抽象彩光细丝
-    const strands = 38;
-    for (let i = 0; i <= strands; i++) {
-      const a = (i / strands) * 2 - 1;
-      const wStr = (isLight ? 1.05 : 1.15) + (i % 4) * 0.22;
-      trace(
-        a,
-        wStr,
-        stops,
-        alpha * (isLight ? 0.26 : 0.34) * (0.42 + 0.58 * (1 - a * a)) * (0.72 + 0.28 * Math.cos(5.2 * a - phase * 2.6))
-      );
-    }
-
-    // 3 道贯穿核心的柔白光丝
-    for (let j = 0; j < 3; j++) {
-      const a = 0.78 * Math.sin(phase * 1.9 + j * 2.09);
-      const wGrad = ctx.createLinearGradient(cx - spanW * 0.5, cy, cx + spanW * 0.5, cy);
-      wGrad.addColorStop(0, "rgba(255,255,255,0)");
-      wGrad.addColorStop(0.5, `rgba(255,255,255,${(alpha * (isLight ? 0.52 : 0.72)).toFixed(3)})`);
-      wGrad.addColorStop(1, "rgba(255,255,255,0)");
-      trace(a, 1.25, wGrad, 1);
-    }
-
-    ctx.restore();
-  }
-
-  // 从主站到达时执行无缝色桥 + 流云散开
-  if (root.classList.contains("from-home") && veil && veilCanvas && veilCtx) {
-    try {
-      const u = new URL(location.href);
-      u.searchParams.delete("from");
-      u.searchParams.delete("homeMode");
-      history.replaceState(null, "", u.pathname + u.search + u.hash);
-    } catch {}
-    if (reduce) {
-      root.classList.remove("from-home");
-      veil.classList.remove("is-active", "is-clearing");
-    } else {
-      const dstDark = isDark();
-      const dstRGB = dstDark ? [5, 6, 8] : [255, 255, 255];
-      const srcRGB = [5, 6, 8];
-      mainEl?.classList.add("is-entering");
-      veil.classList.add("is-active", "is-clearing");
-      const dur = 540;
-      const t0 = performance.now();
-      let revealed = false;
-      const stepArrive = (now) => {
-        const u = clamp01((now - t0) / dur);
-        const { w, h } = sizeVeil();
-        const rgb = dstDark ? srcRGB : bridgeColor(srcRGB, dstRGB, Math.min(1, u * 1.15));
-        const bgAlpha = 1 - smoothstep(Math.max(0, (u - 0.12) / 0.88));
-        veilCtx.clearRect(0, 0, w, h);
-        if (bgAlpha > 0.004) {
-          veilCtx.fillStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${bgAlpha.toFixed(3)})`;
-          veilCtx.fillRect(0, 0, w, h);
-        }
-        const lightTone = (rgb[0] + rgb[1] + rgb[2]) / 765;
-        const cloudA = (1 - smoothstep(u)) * 0.92;
-        drawPrismCloud(veilCtx, w, h, w * 0.5, h * 0.5 - u * 16, 1 + u * 0.24, cloudA, u * 2.4, lightTone);
-        if (!revealed && u >= 0.18) {
-          revealed = true;
-          mainEl?.classList.add("is-in");
-        }
-        if (u < 1) {
-          veilRAF = requestAnimationFrame(stepArrive);
-        } else {
-          clearVeil();
-          root.classList.remove("from-home");
-          veil.classList.remove("is-active", "is-clearing");
-          mainEl?.classList.remove("is-entering", "is-in");
-        }
-      };
-      veilRAF = requestAnimationFrame(stepArrive);
-    }
-  }
-
-  addEventListener("pageshow", (e) => {
-    leavingHome = false;
-    mainEl?.classList.remove("is-leaving");
-    setPullUI(0);
-    if (e.persisted) {
-      clearVeil();
-      root.classList.remove("from-home");
-      veil?.classList.remove("is-active", "is-clearing");
-      mainEl?.classList.remove("is-entering", "is-in");
-    }
-  });
-
+  addEventListener('pageshow',e=>{
+   if(e.persisted){leavingHome=false;resetVeil();setPullUI(0)}
+  })
   function setPullUI(ratio) {
     const r = gsap.utils.clamp(0, 1, ratio);
     if (backHome) {
@@ -1549,19 +1311,6 @@
     }
     if (lutsSection && !reduce && !leavingHome) {
       lutsSection.style.transform = r > 0.01 ? `translateY(${(-r * 16).toFixed(1)}px)` : "";
-    }
-    if (!leavingHome && veil && veilCanvas && veilCtx && !root.classList.contains("from-home")) {
-      if (r > 0.005) {
-        veil.classList.add("is-active");
-        const { w, h } = sizeVeil();
-        veilCtx.clearRect(0, 0, w, h);
-        const halfW = w * (0.14 + r * 0.24);
-        const y = h - 10 - r * 18;
-        drawBottomLine(veilCtx, w, y, halfW, Math.min(1, r * 1.15), r * 2.5, r * 2.2, isDark() ? 0 : 1);
-      } else {
-        clearVeil();
-        veil.classList.remove("is-active");
-      }
     }
   }
 
@@ -1578,43 +1327,7 @@
     leavingHome = true;
     const targetHomeMode = getTargetHomeMode();
     const targetUrl = `${HOME_BASE}?from=studio&homeMode=${targetHomeMode}#portfolio`;
-    if (reduce || !veil || !veilCanvas || !veilCtx) { location.assign(targetUrl); return; }
-
-    clearVeil();
-    const srcRGB = isDark() ? [5, 6, 8] : [255, 255, 255];
-    const dstRGB = targetHomeMode === "dark" ? [20, 22, 25] : [255, 255, 255];
-    veil.classList.add("is-active");
-    mainEl?.classList.add("is-leaving");
-
-    const dur = 820;
-    const t0 = performance.now();
-    const stepLeave = (now) => {
-      const u = clamp01((now - t0) / dur);
-      const { w, h } = sizeVeil();
-      const rgb = bridgeColor(srcRGB, dstRGB, Math.min(1, u / 0.86));
-      const bgAlpha = smoothstep(u / 0.54);
-      veilCtx.clearRect(0, 0, w, h);
-      if (bgAlpha > 0.004) {
-        veilCtx.fillStyle = `rgba(${rgb[0]},${rgb[1]},${rgb[2]},${bgAlpha.toFixed(3)})`;
-        veilCtx.fillRect(0, 0, w, h);
-      }
-      const lightTone = (rgb[0] + rgb[1] + rgb[2]) / 765;
-      const lift = easeOutCubic(clamp01(u / 0.48));
-      const lineY = (h - 24) + (h * 0.5 - (h - 24)) * lift;
-      const lineHalf = w * 0.29 + (Math.min(120, w * 0.26) - w * 0.29) * lift;
-      const lineAlpha = (1 - smoothstep((u - 0.30) / 0.35)) * Math.min(1, u * 6 + 0.55);
-      drawBottomLine(veilCtx, w, lineY, lineHalf, lineAlpha, lift * 5.5, u * 4.6, lightTone);
-
-      const bloom = easeInOutCubic(clamp01((u - 0.22) / 0.44));
-      drawPrismCloud(veilCtx, w, h, w * 0.5, h * 0.5, 0.78 + 0.24 * bloom, bloom, u * 3.6, lightTone);
-
-      if (u < 1) {
-        veilRAF = requestAnimationFrame(stepLeave);
-      } else {
-        location.assign(targetUrl);
-      }
-    };
-    veilRAF = requestAnimationFrame(stepLeave);
+    glide(true,targetUrl)
   }
 
   if (backHome) {
