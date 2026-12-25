@@ -634,26 +634,30 @@ footer{position:relative;padding:36px 0 56px;gap:24px;border-top:1px solid var(-
 /* Canvas 流云与色桥转场（进入主站 / 从主站到达） */
 
 #page-veil{
- position:fixed;inset:0;z-index:999;pointer-events:none;overflow:hidden;
- visibility:hidden;opacity:0;background:#101c34;
+ position:fixed;inset:-22% 0;z-index:999;pointer-events:none;visibility:hidden;overflow:hidden;
+ background:radial-gradient(ellipse at 16% 70%,#154c82,transparent 62%),#0c203e;
+ -webkit-mask-image:linear-gradient(transparent,#000 15% 85%,transparent);
+ mask-image:linear-gradient(transparent,#000 15% 85%,transparent)
 }
-#page-veil.is-active,html.from-home #page-veil{visibility:visible;opacity:1;pointer-events:auto}
+#page-veil.is-active,html.from-home #page-veil{visibility:visible;pointer-events:auto}
+#page-veil::before,#page-veil::after{content:"";position:absolute;inset:0}
 #page-veil::before{
- content:"";position:absolute;inset:-16% -24%;
- background:radial-gradient(ellipse 48% 12% at 46% 50%,#91e4ff7a,transparent 85%),
- radial-gradient(ellipse 37% 20% at 67% 49%,#5269eaab,transparent),
- radial-gradient(ellipse 48% 26% at 35% 52%,#167ac4c9,transparent);
- transform:rotate(-13deg);will-change:auto
+ display:none;
+ background:radial-gradient(ellipse 50% 15% at 42% 58%,#d0f4ffea,transparent 92%),
+ radial-gradient(ellipse 55% 31% at 75% 45%,#2ea3d6,transparent),
+ radial-gradient(ellipse 48% 33% at 32% 54%,#416fdd,transparent);
+ animation:prism-drift 2.4s ease-in-out infinite alternate;
+ animation-delay:var(--prism-time,0s)
 }
-#page-veil.outgoing{animation:veil-cover .5s ease-in both}
-#page-veil.outgoing::before{animation:veil-rise .5s cubic-bezier(.2,.53,.26,1) both}
-#page-veil.incoming{animation:veil-reveal .59s cubic-bezier(.35,0,.22,1) both}
-#page-veil.incoming::before{animation:veil-away .59s ease-in both}
-@keyframes veil-cover{from{opacity:0}70%{opacity:.96}to{opacity:1}}
-@keyframes veil-rise{from{transform:translate3d(0,49%,0) rotate(-8deg) scaleY(.48)}to{transform:rotate(-13deg)}}
-@keyframes veil-reveal{from{opacity:1}to{opacity:0}}
-@keyframes veil-away{from{transform:rotate(-13deg)}to{transform:translate3d(0,-46%,0) rotate(-17deg) scaleY(1.45)}}
+#page-veil.is-active::before,html.from-home #page-veil::before{display:block}
+#page-veil::after{background:repeating-linear-gradient(90deg,#ffffff11 0,#ffffff03 6px,#00000025 15px,#ffffff06 22px,#ffffff11 26px)}
+#page-veil.outgoing{animation:veil-cover .42s cubic-bezier(.43,0,.19,1) both}
+#page-veil.incoming{animation:veil-reveal .51s cubic-bezier(.45,0,.18,1) both}
+@keyframes veil-cover{from{transform:translate3d(0,86%,0)}to{transform:translate3d(0,0,0)}}
+@keyframes veil-reveal{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,-86%,0)}}
+@keyframes prism-drift{from{transform:translate3d(-8%,9%,0) scale(1.18)}to{transform:translate3d(12%,-10%,0) scale(1.35)}}
 @media(prefers-reduced-motion:reduce){#page-veil{display:none}}
+
 @media(min-width:701px){
   .showroom:not(.is-grid),.works,.luts{height:100svh}
 }
