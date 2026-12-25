@@ -3,280 +3,103 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>YUYE STUDIO · 器材、影像与色彩库</title>
-  <meta name="description" content="裕野独立暗色实验页：基于 GSAP 3 的器材库、短片与摄影作品放映，以及可交互的 LUT 调色演示。">
+  <title>裕野 · 器材</title>
   <link rel="icon" href="assets/media/yuye.jpeg">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <!-- Subtle ambient dot grid (David Guba-inspired) & film grain -->
-  <canvas id="dot-grid" aria-hidden="true"></canvas>
-  <div class="grain" aria-hidden="true"></div>
-
-  <!-- Active Theory-inspired minimal ASCII preloader -->
-  <div id="boot" aria-hidden="true">
-    <div class="boot-core">
-      <div class="boot-ring" id="boot-ring">// / / // / / //</div>
-      <div class="boot-meta">
-        <span>YUYE STUDIO</span>
-        <span id="boot-pct">/00</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- Floating dark glass capsule navigation (NextStep + RicoUI) -->
-  <header class="hud-header" id="hud-header">
-    <a class="brand" href="#hero" aria-label="返回顶部">
+  <header class="topbar">
+    <a class="brand" href="#gear" aria-label="裕野">
       <img src="assets/media/yuye.jpeg" alt="">
-      <span class="brand-text"><b>YUYE</b><em>STUDIO</em></span>
+      <span>裕野</span>
     </a>
-
-    <nav class="pill-nav" aria-label="主导航">
-      <a href="#hero" class="is-active" data-nav="hero">总览</a>
-      <a href="#gear" data-nav="gear">器材</a>
+    <nav class="nav-pill" aria-label="导航">
+      <a href="#gear" class="is-active" data-nav="gear">器材</a>
       <a href="#works" data-nav="works">作品</a>
-      <a href="#luts" data-nav="luts">LUT</a>
+      <a href="#luts" data-nav="luts">调色</a>
     </nav>
-
-    <div class="hud-right">
-      <span class="hud-clock" id="hud-clock" aria-label="北海时间">BH --:--:--</span>
-      <span class="hud-badge">GSAP 3</span>
-    </div>
+    <div class="topbar-spacer" aria-hidden="true"></div>
   </header>
 
   <main>
-    <!-- HERO: NextStep tilted perspective media wall + Active Theory HUD + JIEJOE display contrast -->
-    <section id="hero" class="hero">
-      <div class="wall-stage" aria-hidden="true">
-        <div class="wall-tilt" id="wall-tilt">
-          <div class="wall-row" data-dir="-1" data-dur="46"></div>
-          <div class="wall-row" data-dir="1" data-dur="54"></div>
-          <div class="wall-row" data-dir="-1" data-dur="50"></div>
-        </div>
-        <div class="wall-vignette"></div>
+    <!-- 器材：大疆商城式 3D 透明底轮换展示台 -->
+    <section id="gear" class="showroom">
+      <div class="gear-bg-word" id="gear-bg-word" aria-hidden="true">影像</div>
+      <div class="floor-glow" aria-hidden="true"></div>
+
+      <div class="gear-tabs" id="gear-tabs" role="tablist" aria-label="器材分类"></div>
+
+      <div class="gear-stage" id="gear-stage" role="region" aria-roledescription="轮播" aria-label="器材展示">
+        <div class="gear-track" id="gear-track"></div>
+        <button type="button" class="stage-arrow is-prev" id="gear-prev" aria-label="上一件">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <button type="button" class="stage-arrow is-next" id="gear-next" aria-label="下一件">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+        </button>
       </div>
 
-      <div class="hero-content">
-        <p class="eyebrow hero-stagger">BEIHAI · 4K 30P · GEAR / FILM / LUT</p>
-        <h1 class="hero-title">
-          <span class="mask-line"><span>影像、器材与色彩</span></span>
-          <span class="mask-line"><span class="ghost-line">GEAR &middot; FILM &middot; LUT</span></span>
-        </h1>
-        <p class="hero-sub hero-stagger">拍过的片子、手边的机器，以及正在整理的调色表。</p>
-        <div class="hero-actions hero-stagger">
-          <a href="#gear" class="btn btn-primary">浏览器材库</a>
-          <a href="#works" class="btn btn-ghost">放映作品</a>
-        </div>
+      <div class="gear-caption">
+        <h1 id="gear-name">DJI Air 3</h1>
+        <p id="gear-sub">无人机 · 畅飞套装</p>
       </div>
 
-      <!-- Active Theory bottom-left command links -->
-      <nav class="hero-cmds hero-stagger" aria-label="快速跳转">
-        <a href="#gear"><span>-&gt;</span> 01 器材库</a>
-        <a href="#works"><span>-&gt;</span> 02 作品放映</a>
-        <a href="#luts"><span>-&gt;</span> 03 LUT 演示</a>
-        <a href="#specs"><span>-&gt;</span> 04 拍摄基准</a>
-      </nav>
-
-      <div class="hero-scroll hero-stagger" aria-hidden="true">
-        <span>SCROLL</span>
-        <i></i>
+      <div class="gear-dock-wrap">
+        <div class="gear-dock" id="gear-dock" role="tablist" aria-label="选择设备"></div>
       </div>
     </section>
 
-    <!-- SECTION 01: GEAR ARCHIVE (zhheo + RicoUI dark bento + GSAP Flip) -->
-    <section id="gear" class="band">
-      <div class="wrap">
-        <div class="band-head reveal">
-          <div>
-            <p class="sec-idx">(01) GEAR ARCHIVE</p>
-            <h2>器材库</h2>
-          </div>
-          <p class="sec-desc">按拍摄与后期链路归类。未指定具体型号的条目暂标为「示例槽位」，可直接在 <code>data.js</code> 中替换。</p>
-        </div>
-
-        <div class="filter-bar reveal" id="gear-filters" role="tablist" aria-label="器材分类"></div>
-
-        <div class="gear-grid" id="gear-grid"></div>
+    <!-- 作品：全宽胶片带 -->
+    <section id="works" class="section works">
+      <h2 class="sec-title">作品</h2>
+      <div class="film-stage" id="film-stage" role="region" aria-roledescription="轮播" aria-label="作品放映">
+        <div class="film-track" id="film-track"></div>
+      </div>
+      <div class="film-caption">
+        <a id="film-link" href="https://www.douyin.com/video/7704967754818647801" target="_blank" rel="noopener">
+          <strong id="film-title">在场</strong>
+          <span id="film-sub">北海艺术设计学院 · 记者节 · 03:40</span>
+        </a>
       </div>
     </section>
 
-    <!-- SECTION 02: WORKS SCREENING (David Guba GSAP Observer + Draggable + Velocity Skew + Archive) -->
-    <section id="works" class="band band-works">
-      <div class="wrap">
-        <div class="band-head reveal">
-          <div>
-            <p class="sec-idx">(02) SELECTED SCREENING</p>
-            <h2>作品放映</h2>
+    <!-- 调色：前后对比 + 空 .cube 占位 -->
+    <section id="luts" class="section luts">
+      <h2 class="sec-title">调色</h2>
+
+      <div class="lut-wrap">
+        <div class="lut-stage" id="lut-stage" aria-label="调色前后对比">
+          <img class="lut-img lut-before" id="lut-before" src="assets/media/photo00.webp" alt="原片" draggable="false">
+          <div class="lut-after-layer">
+            <img class="lut-img lut-after" id="lut-after" src="assets/media/photo00.webp" alt="调色预览" draggable="false">
+            <div class="lut-tint" id="lut-tint"></div>
           </div>
-          <p class="sec-desc">收录 6 部共创短片与 3 篇摄影随笔。支持拖拽、横向滚轮、方向键切换。</p>
-        </div>
-      </div>
-
-      <div class="strip-stage" id="strip-stage" role="region" aria-roledescription="轮播" aria-label="作品胶片带">
-        <div class="strip-track" id="strip-track"></div>
-      </div>
-
-      <!-- David Guba-inspired floating bottom control bar -->
-      <div class="wrap">
-        <div class="strip-bar reveal">
-          <div class="strip-bar-left">
-            <img class="strip-mini" id="strip-mini" src="assets/media/film-01.webp" alt="">
-            <div class="strip-meta">
-              <div class="strip-title-row">
-                <strong id="strip-title">在场</strong>
-                <em id="strip-cat">短片</em>
-              </div>
-              <p id="strip-sub">北海艺术设计学院 · 记者节 · 03:40</p>
-            </div>
-          </div>
-
-          <div class="strip-bar-right">
-            <output id="strip-counter" aria-live="polite">01 / 09</output>
-            <button type="button" class="icon-btn" id="strip-prev" aria-label="上一个作品">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
-            </button>
-            <button type="button" class="icon-btn" id="strip-next" aria-label="下一个作品">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
-            </button>
-            <a class="btn btn-primary btn-sm" id="strip-link" href="https://www.douyin.com/video/7704967754818647801" target="_blank" rel="noopener">
-              <span>前往抖音观看</span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg>
-            </a>
-          </div>
-        </div>
-        <div class="strip-rail" aria-hidden="true"><span id="strip-progress"></span></div>
-
-        <!-- Compact filterable Archive Grid (GSAP Flip) -->
-        <div class="archive-wrap">
-          <div class="archive-head reveal">
-            <span class="sec-idx">ARCHIVE INDEX</span>
-            <div class="filter-bar compact" id="work-filters" role="tablist" aria-label="作品筛选">
-              <button type="button" class="pill is-active" data-wfilter="全部">全部 <sup>9</sup></button>
-              <button type="button" class="pill" data-wfilter="短片">短片 <sup>6</sup></button>
-              <button type="button" class="pill" data-wfilter="摄影">摄影 <sup>3</sup></button>
-            </div>
-          </div>
-          <div class="archive-grid" id="archive-grid"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- SECTION 03: LUT LAB DEMO (GSAP Draggable Split Comparator + Flip + Empty .cube links) -->
-    <section id="luts" class="band">
-      <div class="wrap">
-        <div class="band-head reveal">
-          <div>
-            <p class="sec-idx">(03) LUT DEMO LAB</p>
-            <h2>LUT 调色库 <span class="tag-demo">DEMO</span></h2>
-          </div>
-          <p class="sec-desc">先用空链接与实时对比把结构搭好。正式 <code>.cube</code> 文件整理完后，填入 <code>data.js</code> 即可开放下载。</p>
-        </div>
-
-        <div class="lut-stage-wrap reveal">
-          <div class="lut-stage" id="lut-stage" aria-label="LUT 前后对比预览">
-            <img class="lut-img lut-before" id="lut-before" src="assets/media/photo00.webp" alt="Log 灰片模拟预览" draggable="false">
-            <div class="lut-after-layer" id="lut-after-layer">
-              <img class="lut-img lut-after" id="lut-after" src="assets/media/photo00.webp" alt="LUT 调色后预览" draggable="false">
-              <div class="lut-tint" id="lut-tint"></div>
-            </div>
-
-            <span class="lut-chip lut-chip-l" id="lut-chip-l">LOG · S-Log3</span>
-            <span class="lut-chip lut-chip-r" id="lut-chip-r">北部湾蓝调 · Rec.709</span>
-
-            <div class="lut-divider" id="lut-divider" role="slider" tabindex="0" aria-label="拖动对比滑杆" aria-valuemin="0" aria-valuemax="100" aria-valuenow="52">
-              <span class="lut-handle">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l-6-6 6-6M15 6l6 6-6 6"/></svg>
-              </span>
-            </div>
-          </div>
-
-          <div class="lut-toolbar">
-            <div class="lut-stills" id="lut-stills" aria-label="切换预览样片"></div>
-            <div class="lut-readout">
-              <span id="lut-active-code">LUT-01</span>
-              <strong id="lut-active-name">北部湾蓝调</strong>
-              <em id="lut-active-pipe">S-Log3 → Rec.709</em>
-            </div>
+          <span class="lut-label is-left">原片</span>
+          <span class="lut-label is-right" id="lut-label-r">北部湾蓝调</span>
+          <div class="lut-divider" id="lut-divider" role="slider" tabindex="0" aria-label="对比滑杆" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+            <span class="lut-knob">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 17l-5-5 5-5M14 7l5 5-5 5"/></svg>
+            </span>
           </div>
         </div>
 
-        <div class="filter-bar reveal" id="lut-filters" role="tablist" aria-label="LUT 分类"></div>
+        <div class="lut-stills" id="lut-stills" aria-label="切换样片"></div>
 
-        <div class="lut-grid" id="lut-grid"></div>
-      </div>
-    </section>
-
-    <!-- SECTION 04: BASELINE SPECS & FOOTER -->
-    <section id="specs" class="band band-specs">
-      <div class="wrap">
-        <div class="specs-strip reveal">
-          <div class="spec-cell">
-            <span class="spec-k">RESOLUTION / FPS</span>
-            <strong>4K · 30fps</strong>
-            <small>常规活动统一基准，慢动作单独切 60fps</small>
-          </div>
-          <div class="spec-cell">
-            <span class="spec-k">SHUTTER / FLICKER</span>
-            <strong>1/60s · 防频闪</strong>
-            <small>遇 50Hz 与 LED 屏幕先试录 1/50、1/100</small>
-          </div>
-          <div class="spec-cell">
-            <span class="spec-k">COLOR PIPELINE</span>
-            <strong>Log → Rec.709</strong>
-            <small>先还原色彩空间，再叠风格 LUT，不混用</small>
-          </div>
-          <div class="spec-cell">
-            <span class="spec-k">ARCHITECTURE</span>
-            <strong>GSAP 3 + data.js</strong>
-            <small>ScrollTrigger · Flip · Draggable · Observer</small>
-          </div>
-        </div>
+        <div class="lut-list" id="lut-list"></div>
       </div>
     </section>
   </main>
 
-  <footer class="site-footer">
-    <div class="wrap footer-row">
-      <div class="footer-left">
-        <strong>YUYE STUDIO</strong>
-        <span>独立暗色器材与作品实验页 · 未接入主站导航</span>
-      </div>
-      <div class="footer-links">
+  <footer class="foot">
+    <div class="foot-inner">
+      <span>裕野</span>
+      <div>
         <a href="https://kangjs.cc/" target="_blank" rel="noopener">主站</a>
         <a href="https://kangjs.cc/blog/" target="_blank" rel="noopener">博客</a>
-        <a href="https://github.com/kangjunshu/yuye-studio" target="_blank" rel="noopener">仓库</a>
       </div>
     </div>
   </footer>
 
-  <!-- Gear Spec Modal -->
-  <div class="modal" id="gear-modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
-    <div class="modal-backdrop" id="modal-backdrop"></div>
-    <div class="modal-panel" id="modal-panel">
-      <button type="button" class="modal-close" id="modal-close" aria-label="关闭弹窗">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
-      <div class="modal-stage" id="modal-icon"></div>
-      <div class="modal-meta">
-        <div class="modal-tags">
-          <span class="mono-code" id="modal-code">CAM-01</span>
-          <span class="slot-badge" id="modal-badge">示例槽位</span>
-        </div>
-        <h3 id="modal-title">主机位</h3>
-        <p class="modal-spec" id="modal-spec"></p>
-        <p class="modal-note" id="modal-note"></p>
-        <div class="modal-workflow">
-          <span class="sec-idx">FIELD NOTES</span>
-          <ul id="modal-list"></ul>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Toast notification for empty Demo LUT links -->
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-  <!-- Official local GSAP 3.12.7 UMD bundles -->
   <script src="vendor/gsap/gsap.min.js"></script>
   <script src="vendor/gsap/ScrollTrigger.min.js"></script>
   <script src="vendor/gsap/Flip.min.js"></script>

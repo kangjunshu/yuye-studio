@@ -7,191 +7,19 @@
   gsap.registerPlugin(ScrollTrigger, Flip, Draggable, Observer);
   gsap.config({ nullTargetWarn: false });
 
-  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const finePointer = matchMedia("(pointer: fine)").matches;
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const mod = (n, m) => ((n % m) + m) % m;
 
-  // Custom monochrome engineering SVG icons for gear cards & modal
-  const ICONS = {
-    camera: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="18" width="48" height="32" rx="6"/><path d="M22 18l4-7h12l4 7"/><circle cx="32" cy="34" r="10"/><circle cx="32" cy="34" r="4.5"/><circle cx="47" cy="25" r="1.5" fill="currentColor" stroke="none"/></svg>`,
-    lens: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="32" cy="32" r="22"/><circle cx="32" cy="32" r="15"/><circle cx="32" cy="32" r="8"/><path d="M32 10v4M32 50v4M10 32h4M50 32h4M25 22l3 3"/></svg>`,
-    prime: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="16" y="12" width="32" height="40" rx="5"/><line x1="16" y1="22" x2="48" y2="22"/><line x1="16" y1="42" x2="48" y2="42"/><path d="M24 30h16M27 35h10"/></svg>`,
-    drone: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="16" cy="18" rx="9" ry="3.2"/><ellipse cx="48" cy="18" rx="9" ry="3.2"/><ellipse cx="16" cy="46" rx="9" ry="3.2"/><ellipse cx="48" cy="46" rx="9" ry="3.2"/><path d="M16 18l11 10M48 18L37 28M16 46l11-10M48 46L37 36"/><rect x="25" y="26" width="14" height="12" rx="4"/><circle cx="32" cy="32" r="2.5"/></svg>`,
-    gimbal: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="28" y="34" width="8" height="22" rx="3"/><path d="M16 20v6c0 6 4 8 10 8h12c6 0 10-2 10-8v-6"/><rect x="21" y="10" width="22" height="13" rx="3"/><circle cx="32" cy="16.5" r="3"/></svg>`,
-    tripod: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="23" y="10" width="18" height="10" rx="2"/><line x1="41" y1="15" x2="52" y2="12"/><path d="M28 20v7h8v-7"/><path d="M29 27L14 54M35 27l15 27M32 27v24"/></svg>`,
-    mic: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="22" y="14" width="20" height="30" rx="6"/><circle cx="32" cy="24" r="4"/><path d="M28 36h8M22 44v6h20v-6"/><path d="M14 24c-2 4-2 8 0 12M50 24c2 4 2 8 0 12"/></svg>`,
-    light: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="12" y="16" width="40" height="26" rx="4"/><circle cx="23" cy="29" r="2.2"/><circle cx="32" cy="29" r="2.2"/><circle cx="41" cy="29" r="2.2"/><path d="M32 42v12M22 54h20"/></svg>`,
-    mac: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="11" y="14" width="42" height="28" rx="4"/><path d="M6 46h52l-3 5H9l-3-5Z"/><path d="M22 28l5-4 6 6 9-8"/></svg>`,
-    ssd: `<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="18" y="10" width="28" height="44" rx="5"/><path d="M24 20h16M24 26h10"/><circle cx="32" cy="44" r="2.2" fill="currentColor" stroke="none"/><path d="M27 54v4M37 54v4"/></svg>`
-  };
-
-  // Live Beihai timecode
-  const clockEl = $("#hud-clock");
-  const clockFmt = new Intl.DateTimeFormat("zh-CN", {
-    timeZone: "Asia/Shanghai",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false
-  });
-  function updateClock() {
-    if (clockEl) clockEl.textContent = "BH " + clockFmt.format(new Date());
-  }
-  updateClock();
-  setInterval(updateClock, 1000);
-
-  // Subtle interactive dot-grid canvas (David Guba-inspired)
-  function initDotGrid() {
-    const canvas = $("#dot-grid");
-    if (!canvas || reduceMotion) return;
-    const ctx = canvas.getContext("2d");
-    let w = 0, h = 0, dpr = 1;
-    let mx = -9999, my = -9999, tx = -9999, ty = -9999;
-    const step = 38;
-
-    function resize() {
-      dpr = Math.min(devicePixelRatio || 1, 1.5);
-      w = innerWidth;
-      h = innerHeight;
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round(h * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    resize();
-    addEventListener("resize", resize);
-    addEventListener("pointermove", (e) => { tx = e.clientX; ty = e.clientY; }, { passive: true });
-    addEventListener("pointerleave", () => { tx = -9999; ty = -9999; });
-
-    gsap.ticker.add(() => {
-      mx += (tx - mx) * 0.12;
-      my += (ty - my) * 0.12;
-      ctx.clearRect(0, 0, w, h);
-      const r = 160;
-      for (let y = step * 0.5; y < h; y += step) {
-        for (let x = step * 0.5; x < w; x += step) {
-          const dx = x - mx;
-          const dy = y - my;
-          const dist = Math.hypot(dx, dy);
-          let px = x, py = y, alpha = 0.24, rad = 1;
-          if (dist < r) {
-            const k = 1 - dist / r;
-            const push = k * k * 14;
-            px += (dx / (dist || 1)) * push;
-            py += (dy / (dist || 1)) * push;
-            alpha = 0.24 + k * 0.48;
-            rad = 1 + k * 1.15;
-            ctx.fillStyle = `rgba(120, 185, 255, ${alpha.toFixed(3)})`;
-          } else {
-            ctx.fillStyle = `rgba(139, 149, 165, ${alpha})`;
-          }
-          ctx.beginPath();
-          ctx.arc(px, py, rad, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-    });
-  }
-  initDotGrid();
-
-  // Populate Hero Perspective Media Wall (3 seamless infinite GSAP loops)
-  const wallRows = $$(".wall-row");
-  wallRows.forEach((row, rowIdx) => {
-    const rotated = DATA.wallImages.slice(rowIdx * 4).concat(DATA.wallImages.slice(0, rowIdx * 4));
-    const doubled = rotated.concat(rotated);
-    row.innerHTML = doubled
-      .map((src) => `<div class="wall-tile"><img src="${src}" alt="" loading="eager"></div>`)
-      .join("");
-  });
-
-  if (!reduceMotion) {
-    wallRows.forEach((row) => {
-      const dir = Number(row.dataset.dir || -1);
-      const dur = Number(row.dataset.dur || 50);
-      if (dir < 0) {
-        gsap.fromTo(row, { xPercent: 0 }, { xPercent: -50, duration: dur, ease: "none", repeat: -1 });
-      } else {
-        gsap.fromTo(row, { xPercent: -50 }, { xPercent: 0, duration: dur, ease: "none", repeat: -1 });
-      }
-    });
-
-    const wallTilt = $("#wall-tilt");
-    const wallX = gsap.quickTo(wallTilt, "x", { duration: 1.1, ease: "power3.out" });
-    const wallY = gsap.quickTo(wallTilt, "y", { duration: 1.1, ease: "power3.out" });
-    addEventListener("pointermove", (e) => {
-      const nx = e.clientX / innerWidth - 0.5;
-      const ny = e.clientY / innerHeight - 0.5;
-      wallX(-nx * 34);
-      wallY(-ny * 22);
-    }, { passive: true });
-
-    gsap.to("#wall-tilt", {
-      yPercent: 10,
-      ease: "none",
-      scrollTrigger: {
-        trigger: "#hero",
-        start: "top top",
-        end: "bottom top",
-        scrub: true
-      }
-    });
-  }
-
-  // Boot Preloader (Active Theory-inspired, fast & non-blocking)
-  function runBoot() {
-    const boot = $("#boot");
-    const pct = $("#boot-pct");
-    const ring = $("#boot-ring");
-    if (!boot || reduceMotion) {
-      if (boot) boot.style.display = "none";
-      return;
-    }
-    const counter = { v: 0 };
-    const slashFrames = [
-      "// / / // / / //",
-      "/ // / // / // /",
-      "/// // / // /// ",
-      "/ / /// / /// / "
-    ];
-    const tl = gsap.timeline({
-      onComplete: () => {
-        boot.style.display = "none";
-        ScrollTrigger.refresh();
-      }
-    });
-    tl.to(counter, {
-      v: 100,
-      duration: 0.62,
-      ease: "power2.inOut",
-      onUpdate: () => {
-        const n = Math.round(counter.v);
-        if (pct) pct.textContent = "/" + String(n).padStart(2, "0");
-        if (ring) ring.textContent = slashFrames[Math.floor(n / 12) % slashFrames.length];
-      }
-    })
-      .to(boot, { opacity: 0, duration: 0.32, ease: "power2.out" })
-      .from(".hero-title .mask-line > span", {
-        yPercent: 112,
-        duration: 0.85,
-        stagger: 0.1,
-        ease: "power4.out"
-      }, "-=0.22")
-      .from(".hero-stagger", {
-        y: 18,
-        opacity: 0,
-        duration: 0.65,
-        stagger: 0.06,
-        ease: "power3.out"
-      }, "-=0.62");
-  }
-  runBoot();
-
-  // ScrollTrigger active nav highlight & section reveals
-  const navLinks = $$(".pill-nav a");
-  ["hero", "gear", "works", "luts"].forEach((id) => {
-    const sec = document.getElementById(id);
-    if (!sec) return;
+  // 顶栏当前态
+  const navLinks = $$(".nav-pill a");
+  ["gear", "works", "luts"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
     ScrollTrigger.create({
-      trigger: sec,
+      trigger: el,
       start: "top 45%",
       end: "bottom 45%",
       onToggle: (self) => {
@@ -201,510 +29,519 @@
     });
   });
 
-  if (!reduceMotion) {
-    gsap.utils.toArray(".reveal").forEach((el) => {
-      gsap.from(el, {
-        y: 26,
-        opacity: 0,
-        duration: 0.72,
-        ease: "power3.out",
-        clearProps: "transform,opacity",
-        scrollTrigger: {
-          trigger: el,
-          start: "top 88%",
-          once: true
+  // =========================================================
+  // 1. 器材：大疆商城式 3D 透明底轮盘展示台
+  // =========================================================
+  const gearTabs = $("#gear-tabs");
+  const gearStage = $("#gear-stage");
+  const gearTrack = $("#gear-track");
+  const gearName = $("#gear-name");
+  const gearSub = $("#gear-sub");
+  const gearDock = $("#gear-dock");
+  const gearBgWord = $("#gear-bg-word");
+  const gearPrev = $("#gear-prev");
+  const gearNext = $("#gear-next");
+
+  let activeCat = DATA.gearCategories[0];
+  let catItems = [];
+  let slideEls = [];
+  let floatEls = [];
+  let dockBtns = [];
+  let gPos = 0;
+  let gTarget = 0;
+  let gActiveIdx = -1;
+  let gDragMoved = false;
+  let gDragging = false;
+  let gStepX = 360;
+  let activeBreath = null;
+
+  // 背景大字与中心设备的微 3D 视差
+  const bgX = gsap.quickTo(gearBgWord, "x", { duration: 1.0, ease: "power3.out" });
+  const bgY = gsap.quickTo(gearBgWord, "y", { duration: 1.0, ease: "power3.out" });
+  let pointerNX = 0;
+  let pointerNY = 0;
+
+  if (!reduce && finePointer) {
+    gearStage.addEventListener("pointermove", (e) => {
+      const r = gearStage.getBoundingClientRect();
+      pointerNX = (e.clientX - r.left) / r.width - 0.5;
+      pointerNY = (e.clientY - r.top) / r.height - 0.5;
+      bgX(-pointerNX * 48);
+      bgY(-pointerNY * 24);
+    });
+    gearStage.addEventListener("pointerleave", () => {
+      pointerNX = 0;
+      pointerNY = 0;
+      bgX(0);
+      bgY(0);
+    });
+  }
+
+  function measureGear() {
+    gStepX = innerWidth < 760 ? Math.max(210, innerWidth * 0.58) : Math.min(390, innerWidth * 0.27);
+  }
+  measureGear();
+  addEventListener("resize", measureGear);
+
+  function setActiveGearUI(idx, animate = true) {
+    if (idx === gActiveIdx || !catItems[idx]) return;
+    gActiveIdx = idx;
+    const item = catItems[idx];
+
+    gearName.textContent = item.name;
+    gearSub.textContent = item.sub;
+    if (animate && !reduce) {
+      gsap.fromTo([gearName, gearSub], { y: 12, opacity: 0 }, { y: 0, opacity: 1, duration: 0.36, stagger: 0.04, ease: "power3.out", overwrite: true });
+    }
+
+    dockBtns.forEach((b, i) => {
+      const on = i === idx;
+      b.classList.toggle("is-active", on);
+      b.setAttribute("aria-selected", on);
+    });
+    const activeDock = dockBtns[idx];
+    if (activeDock) {
+      const targetLeft = activeDock.offsetLeft - gearDock.clientWidth / 2 + activeDock.offsetWidth / 2;
+      gearDock.scrollTo({ left: targetLeft, behavior: reduce ? "auto" : "smooth" });
+    }
+
+    if (activeBreath) {
+      activeBreath.kill();
+      activeBreath = null;
+    }
+    if (!reduce && floatEls[idx]) {
+      activeBreath = gsap.to(floatEls[idx], {
+        y: -8,
+        duration: 3.1,
+        ease: "sine.inOut",
+        yoyo: true,
+        repeat: -1
+      });
+    }
+  }
+
+  function shortestDelta(i, pos, count) {
+    if (count < 4) return i - pos; // 数量少（如出行 3 件）不做循环，避免同屏重复
+    const half = count / 2;
+    return mod(i - pos + half, count) - half;
+  }
+
+  function renderGearFrame() {
+    const count = slideEls.length;
+    if (!count) return;
+    if (!gDragging) {
+      gPos += (gTarget - gPos) * (reduce ? 1 : 0.12);
+      if (Math.abs(gTarget - gPos) < 0.0008) gPos = gTarget;
+    }
+    const idx = count < 4 ? Math.max(0, Math.min(count - 1, Math.round(gPos))) : mod(Math.round(gPos), count);
+
+    for (let i = 0; i < count; i++) {
+      const el = slideEls[i];
+      const d = shortestDelta(i, gPos, count);
+      const absD = Math.abs(d);
+      if (absD > 2.45) {
+        el.style.visibility = "hidden";
+        continue;
+      }
+      el.style.visibility = "visible";
+      const focus = Math.exp(-(absD * absD) * 1.18);
+      const tx = d * gStepX;
+      const tz = -absD * (innerWidth < 760 ? 150 : 210);
+      let ry = -gsap.utils.clamp(-2, 2, d) * 24;
+      let rx = 0;
+      if (i === idx && !reduce && finePointer && !gDragging) {
+        ry += pointerNX * 18;
+        rx += -pointerNY * 12;
+      }
+      const scale = 0.56 + 0.44 * focus;
+      const op = gsap.utils.clamp(0, 1, 0.12 + 0.88 * focus);
+      const isCenter = i === idx;
+      const useBlur = !reduce && finePointer && innerWidth >= 760;
+      const blur = !useBlur || absD < 0.2 ? 0 : Math.min(2.2, (1 - focus) * 2.4);
+      el.classList.toggle("is-active", isCenter);
+      el.style.transform = `translate3d(calc(-50% + ${tx.toFixed(1)}px), -50%, ${tz.toFixed(1)}px) rotateY(${ry.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg) scale(${scale.toFixed(3)})`;
+      el.style.opacity = op.toFixed(3);
+      el.style.zIndex = String(Math.round(focus * 100));
+      el.style.filter = blur > 0.2 ? `blur(${blur.toFixed(1)}px)` : "none";
+    }
+    setActiveGearUI(idx);
+  }
+  gsap.ticker.add(renderGearFrame);
+
+  function loadCategory(cat, animate = true) {
+    activeCat = cat;
+    catItems = DATA.gear.filter((g) => g.cat === cat);
+    gPos = 0;
+    gTarget = 0;
+    gActiveIdx = -1;
+
+    $$(".gear-tab", gearTabs).forEach((b) => {
+      const on = b.dataset.cat === cat;
+      b.classList.toggle("is-active", on);
+      b.setAttribute("aria-selected", on);
+    });
+
+    gearBgWord.textContent = cat;
+    if (animate && !reduce) {
+      gsap.fromTo(gearBgWord, { opacity: 0, scale: 0.96 }, { opacity: 1, scale: 1, duration: 0.55, ease: "power3.out" });
+    }
+
+    gearTrack.innerHTML = catItems
+      .map(
+        (item, i) => `
+        <figure class="gear-slide" data-idx="${i}">
+          <div class="gear-float">
+            <img src="${item.img}" alt="${item.alt}" draggable="false">
+          </div>
+        </figure>`
+      )
+      .join("");
+
+    slideEls = $$(".gear-slide", gearTrack);
+    floatEls = $$(".gear-float", gearTrack);
+
+    slideEls.forEach((el, i) => {
+      el.addEventListener("click", () => {
+        if (gDragMoved) return;
+        const count = catItems.length;
+        const d = shortestDelta(i, gPos, count);
+        if (Math.abs(d) > 0.25) {
+          gTarget = count < 4 ? i : gPos + d;
         }
       });
     });
-  }
 
-  // Toast helper
-  let toastTimer = null;
-  function showToast(msg) {
-    const el = $("#toast");
-    if (!el) return;
-    el.textContent = msg;
-    clearTimeout(toastTimer);
-    gsap.killTweensOf(el);
-    gsap.fromTo(el, { opacity: 0, y: 16 }, { opacity: 1, y: 0, duration: 0.28, ease: "power3.out" });
-    toastTimer = setTimeout(() => {
-      gsap.to(el, { opacity: 0, y: 10, duration: 0.24, ease: "power2.in" });
-    }, 2600);
-  }
+    gearDock.innerHTML = catItems
+      .map(
+        (item, i) => `
+        <button type="button" class="dock-item${i === 0 ? " is-active" : ""}" data-idx="${i}" role="tab" aria-label="${item.name}" title="${item.name}">
+          <img src="${item.img}" alt="" draggable="false">
+        </button>`
+      )
+      .join("");
 
-  // Helper: GSAP Flip filter
-  function runFlipFilter(cards, predicate) {
-    const state = Flip.getState(cards);
-    cards.forEach((card) => {
-      const show = predicate(card);
-      card.classList.toggle("is-hidden", !show);
-    });
-    if (reduceMotion) {
-      ScrollTrigger.refresh();
-      return;
-    }
-    Flip.from(state, {
-      duration: 0.48,
-      ease: "power3.out",
-      stagger: 0.025,
-      scale: true,
-      absoluteOnLeave: true,
-      onEnter: (els) => gsap.fromTo(els, { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.36, ease: "power2.out" }),
-      onLeave: (els) => gsap.to(els, { opacity: 0, scale: 0.92, duration: 0.22, ease: "power2.in" }),
-      onComplete: () => {
-        gsap.set(cards, { clearProps: "transform,opacity" });
-        ScrollTrigger.refresh();
-      }
-    });
-  }
-
-  // === SECTION 01: GEAR ARCHIVE ===
-  const gearFilters = $("#gear-filters");
-  const gearGrid = $("#gear-grid");
-  gearFilters.innerHTML = DATA.gearCategories
-    .map((cat, idx) => {
-      const cnt = cat === "全部" ? DATA.gear.length : DATA.gear.filter((g) => g.cat === cat).length;
-      return `<button type="button" class="pill${idx === 0 ? " is-active" : ""}" data-gcat="${cat}" role="tab" aria-selected="${idx === 0}">${cat} <sup>${cnt}</sup></button>`;
-    })
-    .join("");
-
-  gearGrid.innerHTML = DATA.gear
-    .map(
-      (g) => `
-      <article class="gear-card" data-cat="${g.cat}" data-id="${g.id}" tabindex="0" role="button" aria-label="查看 ${g.name} 参数详情">
-        <div class="gear-stage">
-          <span class="mono-code">${g.code}</span>
-          <span class="slot-badge">${g.badge}</span>
-          ${ICONS[g.icon] || ICONS.camera}
-        </div>
-        <div class="gear-body">
-          <h3>${g.name}</h3>
-          <p class="gear-spec">${g.spec}</p>
-          <p class="gear-note">${g.note}</p>
-          <div class="gear-foot">
-            <span class="detail-pill">参数详情</span>
-            <span class="gear-cat-tag">${g.cat}</span>
-          </div>
-        </div>
-      </article>`
-    )
-    .join("");
-
-  const gearCards = $$(".gear-card", gearGrid);
-
-  // Pointer spotlight tracking via gsap.quickTo
-  if (!reduceMotion && matchMedia("(pointer: fine)").matches) {
-    gearCards.forEach((card) => {
-      const setX = gsap.quickTo(card, "--mx", { duration: 0.25, ease: "power2.out" });
-      const setY = gsap.quickTo(card, "--my", { duration: 0.25, ease: "power2.out" });
-      card.addEventListener("pointermove", (e) => {
-        const r = card.getBoundingClientRect();
-        setX(`${e.clientX - r.left}px`);
-        setY(`${e.clientY - r.top}px`);
+    dockBtns = $$(".dock-item", gearDock);
+    dockBtns.forEach((btn, i) => {
+      btn.addEventListener("click", () => {
+        const count = catItems.length;
+        if (count < 4) {
+          gTarget = i;
+        } else {
+          const d = shortestDelta(i, gPos, count);
+          gTarget = gPos + d;
+        }
       });
     });
-  }
 
-  gearFilters.addEventListener("click", (e) => {
-    const btn = e.target.closest(".pill");
-    if (!btn) return;
-    const cat = btn.dataset.gcat;
-    $$(".pill", gearFilters).forEach((b) => {
-      const active = b === btn;
-      b.classList.toggle("is-active", active);
-      b.setAttribute("aria-selected", active);
-    });
-    runFlipFilter(gearCards, (c) => cat === "全部" || c.dataset.cat === cat);
-  });
+    renderGearFrame();
+    setActiveGearUI(0, animate);
 
-  // Gear Spec Modal
-  const modal = $("#gear-modal");
-  const modalPanel = $("#modal-panel");
-  const modalBackdrop = $("#modal-backdrop");
-  const modalClose = $("#modal-close");
-
-  function openGearModal(id) {
-    const item = DATA.gear.find((g) => g.id === id);
-    if (!item) return;
-    $("#modal-icon").innerHTML = ICONS[item.icon] || ICONS.camera;
-    $("#modal-code").textContent = item.code;
-    $("#modal-badge").textContent = item.badge;
-    $("#modal-title").textContent = item.name;
-    $("#modal-spec").textContent = item.spec;
-    $("#modal-note").textContent = item.note;
-    $("#modal-list").innerHTML = item.workflow.map((w) => `<li>${w}</li>`).join("");
-    modal.hidden = false;
-    document.body.style.overflow = "hidden";
-    if (!reduceMotion) {
-      gsap.fromTo(modalBackdrop, { opacity: 0 }, { opacity: 1, duration: 0.24, ease: "power2.out" });
-      gsap.fromTo(modalPanel, { opacity: 0, y: 20, scale: 0.96 }, { opacity: 1, y: 0, scale: 1, duration: 0.34, ease: "power3.out" });
+    if (animate && !reduce) {
+      gsap.fromTo(gearTrack, { opacity: 0, scale: 0.94 }, { opacity: 1, scale: 1, duration: 0.45, ease: "power3.out" });
     }
-    modalClose.focus({ preventScroll: true });
   }
 
-  function closeGearModal() {
-    if (modal.hidden) return;
-    const done = () => {
-      modal.hidden = true;
-      document.body.style.overflow = "";
-    };
-    if (reduceMotion) return done();
-    gsap.to(modalBackdrop, { opacity: 0, duration: 0.2, ease: "power2.in" });
-    gsap.to(modalPanel, { opacity: 0, y: 12, scale: 0.97, duration: 0.2, ease: "power2.in", onComplete: done });
-  }
+  gearTabs.innerHTML = DATA.gearCategories
+    .map((cat, i) => `<button type="button" class="gear-tab${i === 0 ? " is-active" : ""}" data-cat="${cat}" role="tab" aria-selected="${i === 0}">${cat}</button>`)
+    .join("");
+  gearTabs.addEventListener("click", (e) => {
+    const btn = e.target.closest(".gear-tab");
+    if (!btn || btn.dataset.cat === activeCat) return;
+    loadCategory(btn.dataset.cat, true);
+  });
 
-  gearCards.forEach((card) => {
-    card.addEventListener("click", () => openGearModal(card.dataset.id));
-    card.addEventListener("keydown", (e) => {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        openGearModal(card.dataset.id);
+  function stepGear(dir) {
+    const count = catItems.length;
+    if (count < 4) {
+      gTarget = Math.max(0, Math.min(count - 1, Math.round(gTarget) + dir));
+    } else {
+      gTarget = Math.round(gTarget) + dir;
+    }
+  }
+  gearPrev.addEventListener("click", () => stepGear(-1));
+  gearNext.addEventListener("click", () => stepGear(1));
+
+  // GSAP Draggable 驱动 3D 轮盘拖拽
+  const gearProxy = document.createElement("div");
+  let gStartPos = 0;
+  Draggable.create(gearProxy, {
+    type: "x",
+    trigger: gearStage,
+    minimumMovement: 4,
+    onPress() {
+      gStartPos = gPos;
+      gDragging = true;
+      gDragMoved = false;
+      gearStage.classList.add("is-dragging");
+    },
+    onDrag() {
+      if (Math.abs(this.x) > 5) gDragMoved = true;
+      const count = catItems.length;
+      const raw = gStartPos - this.x / gStepX;
+      gPos = count < 4 ? gsap.utils.clamp(-0.25, count - 0.75, raw) : raw;
+      gTarget = gPos;
+    },
+    onRelease() {
+      gDragging = false;
+      gearStage.classList.remove("is-dragging");
+      const count = catItems.length;
+      const snapped = Math.round(gPos);
+      gTarget = count < 4 ? gsap.utils.clamp(0, count - 1, snapped) : snapped;
+      gsap.set(gearProxy, { x: 0 });
+    }
+  });
+
+  // GSAP Observer 支持触控板横向滚动
+  Observer.create({
+    target: gearStage,
+    type: "wheel",
+    onWheel: (self) => {
+      if (Math.abs(self.deltaX) > Math.abs(self.deltaY) && Math.abs(self.deltaX) > 2) {
+        const count = catItems.length;
+        const next = gTarget + self.deltaX / (gStepX * 0.9);
+        gTarget = count < 4 ? gsap.utils.clamp(0, count - 1, next) : next;
+        clearTimeout(gearStage._t);
+        gearStage._t = setTimeout(() => {
+          const s = Math.round(gTarget);
+          gTarget = count < 4 ? gsap.utils.clamp(0, count - 1, s) : s;
+        }, 120);
       }
-    });
+    }
   });
-  modalBackdrop.addEventListener("click", closeGearModal);
-  modalClose.addEventListener("click", closeGearModal);
+
   addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeGearModal();
+    if (scrollY > innerHeight * 0.75) return;
+    if (e.key === "ArrowLeft") stepGear(-1);
+    if (e.key === "ArrowRight") stepGear(1);
   });
 
-  // === SECTION 02: WORKS FILMSTRIP (David Guba-inspired GSAP Observer + Draggable + quickSetter Skew) ===
-  const stripStage = $("#strip-stage");
-  const stripTrack = $("#strip-track");
-  const stripMini = $("#strip-mini");
-  const stripTitle = $("#strip-title");
-  const stripCat = $("#strip-cat");
-  const stripSub = $("#strip-sub");
-  const stripCounter = $("#strip-counter");
-  const stripLink = $("#strip-link");
-  const stripProgress = $("#strip-progress");
-  const works = DATA.works;
-  const totalWorks = works.length;
+  loadCategory(DATA.gearCategories[0], false);
 
-  // Triple the track for seamless looping
-  const copies = 3;
-  stripTrack.innerHTML = Array.from({ length: copies })
-    .map((_, cIdx) =>
+  // 首屏轻量入场
+  if (!reduce) {
+    gsap.from([".topbar", ".gear-tabs", ".gear-caption", ".gear-dock-wrap"], {
+      y: 16,
+      opacity: 0,
+      duration: 0.7,
+      stagger: 0.06,
+      ease: "power3.out",
+      clearProps: "transform,opacity"
+    });
+  }
+
+  // =========================================================
+  // 2. 作品：David Guba 式全宽胶片带 (GSAP Observer + Draggable + quickSetter 速度倾斜)
+  // =========================================================
+  const filmStage = $("#film-stage");
+  const filmTrack = $("#film-track");
+  const filmLink = $("#film-link");
+  const filmTitle = $("#film-title");
+  const filmSub = $("#film-sub");
+  const works = DATA.works;
+  const wCount = works.length;
+
+  filmTrack.innerHTML = Array.from({ length: 3 })
+    .map((_, copy) =>
       works
         .map(
           (w, i) => `
-          <a class="strip-card" href="${w.href}" target="_blank" rel="noopener" data-idx="${i}" ${cIdx !== 1 ? 'tabindex="-1" aria-hidden="true"' : ""}>
+          <a class="film-card" href="${w.href}" target="_blank" rel="noopener" data-idx="${i}" ${copy !== 1 ? 'tabindex="-1" aria-hidden="true"' : ""}>
             <img src="${w.img}" alt="${w.title}" draggable="false">
-            <div class="strip-card-label">
-              <strong>${w.title}</strong>
-              <span>${String(i + 1).padStart(2, "0")} · ${w.cat}</span>
-            </div>
           </a>`
         )
         .join("")
     )
     .join("");
 
-  const stripCards = $$(".strip-card", stripTrack);
-  const setTrackX = gsap.quickSetter(stripTrack, "x", "px");
-  const skewState = { v: 0 };
-  const setSkew = (deg) => {
-    stripCards.forEach((c) => gsap.set(c, { skewX: deg }));
-  };
+  const filmCards = $$(".film-card", filmTrack);
+  const setFilmX = gsap.quickSetter(filmTrack, "x", "px");
+  let fCardW = 520;
+  let fStep = 540;
+  let fPos = wCount;
+  let fTarget = wCount;
+  let fActiveIdx = -1;
+  let fDragMoved = false;
+  let fSkew = 0;
 
-  let stepW = 508;
-  let cardW = 490;
-  let curPos = totalWorks; // start at middle copy index 0
-  let targetPos = totalWorks;
-  let activeWorkIdx = -1;
-  let dragMoved = false;
-
-  const mod = (n, m) => ((n % m) + m) % m;
-
-  function measureStrip() {
-    const first = stripCards[0];
-    if (!first) return;
-    cardW = first.getBoundingClientRect().width;
-    stepW = cardW + 18;
-    const x = innerWidth / 2 - cardW / 2 - curPos * stepW;
-    setTrackX(x);
+  function measureFilm() {
+    if (!filmCards[0]) return;
+    fCardW = filmCards[0].getBoundingClientRect().width;
+    fStep = fCardW + 20;
+    setFilmX(innerWidth / 2 - fCardW / 2 - fPos * fStep);
   }
+  measureFilm();
+  addEventListener("resize", measureFilm);
 
-  function updateStripCaption(idx) {
-    if (idx === activeWorkIdx) return;
-    const first = activeWorkIdx === -1;
-    activeWorkIdx = idx;
+  function setFilmCaption(idx) {
+    if (idx === fActiveIdx) return;
+    const first = fActiveIdx === -1;
+    fActiveIdx = idx;
     const w = works[idx];
-    stripTitle.textContent = w.title;
-    stripCat.textContent = w.cat;
-    stripSub.textContent = w.sub;
-    stripMini.src = w.img;
-    stripLink.href = w.href;
-    $("span", stripLink).textContent = w.action;
-    stripCounter.textContent = `${String(idx + 1).padStart(2, "0")} / ${String(totalWorks).padStart(2, "0")}`;
-    gsap.to(stripProgress, {
-      width: `${((idx + 1) / totalWorks) * 100}%`,
-      duration: reduceMotion ? 0 : 0.42,
-      ease: "power3.out"
-    });
-    if (!first && !reduceMotion) {
-      gsap.fromTo([stripTitle, stripSub], { y: 8, opacity: 0.25 }, { y: 0, opacity: 1, duration: 0.34, ease: "power3.out" });
+    filmTitle.textContent = w.title;
+    filmSub.textContent = w.sub;
+    filmLink.href = w.href;
+    if (!first && !reduce) {
+      gsap.fromTo([filmTitle, filmSub], { y: 8, opacity: 0.2 }, { y: 0, opacity: 1, duration: 0.34, ease: "power3.out" });
     }
-    stripCards.forEach((el) => {
-      el.classList.toggle("is-active", Number(el.dataset.idx) === idx);
-    });
+    filmCards.forEach((c) => c.classList.toggle("is-active", Number(c.dataset.idx) === idx));
   }
-
-  function wrapCenter() {
-    // Keep curPos/targetPos comfortably inside middle copy
-    if (curPos < totalWorks * 0.5) {
-      curPos += totalWorks;
-      targetPos += totalWorks;
-    } else if (curPos > totalWorks * 2.5 - 1) {
-      curPos -= totalWorks;
-      targetPos -= totalWorks;
-    }
-  }
-
-  measureStrip();
-  updateStripCaption(0);
-  addEventListener("resize", measureStrip);
+  setFilmCaption(0);
 
   gsap.ticker.add(() => {
-    const prev = curPos;
-    curPos += (targetPos - curPos) * (reduceMotion ? 1 : 0.12);
-    if (Math.abs(targetPos - curPos) < 0.0005) curPos = targetPos;
-    wrapCenter();
-    const x = innerWidth / 2 - cardW / 2 - curPos * stepW;
-    setTrackX(x);
-
-    const vel = (curPos - prev) * 16;
-    if (!reduceMotion && Math.abs(vel) > 0.02) {
-      skewState.v = gsap.utils.clamp(-4.5, 4.5, -vel * 4.5);
-      setSkew(skewState.v);
-    } else if (Math.abs(skewState.v) > 0.01) {
-      skewState.v *= 0.8;
-      if (Math.abs(skewState.v) <= 0.01) skewState.v = 0;
-      setSkew(skewState.v);
+    const prev = fPos;
+    fPos += (fTarget - fPos) * (reduce ? 1 : 0.12);
+    if (Math.abs(fTarget - fPos) < 0.0005) fPos = fTarget;
+    if (fPos < wCount * 0.5) {
+      fPos += wCount;
+      fTarget += wCount;
+    } else if (fPos > wCount * 2.5 - 1) {
+      fPos -= wCount;
+      fTarget -= wCount;
     }
-    updateStripCaption(mod(Math.round(curPos), totalWorks));
+    setFilmX(innerWidth / 2 - fCardW / 2 - fPos * fStep);
+
+    const vel = (fPos - prev) * 16;
+    if (!reduce && Math.abs(vel) > 0.02) {
+      fSkew = gsap.utils.clamp(-4, 4, -vel * 4.2);
+      filmCards.forEach((c) => gsap.set(c, { skewX: fSkew }));
+    } else if (Math.abs(fSkew) > 0.02) {
+      fSkew *= 0.82;
+      if (Math.abs(fSkew) <= 0.02) fSkew = 0;
+      filmCards.forEach((c) => gsap.set(c, { skewX: fSkew }));
+    }
+    setFilmCaption(mod(Math.round(fPos), wCount));
   });
 
-  // Real GSAP Draggable on invisible proxy element
-  const dragProxy = document.createElement("div");
-  let dragStartPos = 0;
-  Draggable.create(dragProxy, {
+  const filmProxy = document.createElement("div");
+  let fStartPos = 0;
+  Draggable.create(filmProxy, {
     type: "x",
-    trigger: stripStage,
+    trigger: filmStage,
     minimumMovement: 4,
     onPress() {
-      dragStartPos = targetPos;
-      dragMoved = false;
-      stripStage.classList.add("is-dragging");
+      fStartPos = fTarget;
+      fDragMoved = false;
+      filmStage.classList.add("is-dragging");
     },
     onDrag() {
-      if (Math.abs(this.x) > 5) dragMoved = true;
-      targetPos = dragStartPos - this.x / stepW;
+      if (Math.abs(this.x) > 5) fDragMoved = true;
+      fTarget = fStartPos - this.x / fStep;
     },
     onRelease() {
-      stripStage.classList.remove("is-dragging");
-      targetPos = Math.round(targetPos);
-      gsap.set(dragProxy, { x: 0 });
+      filmStage.classList.remove("is-dragging");
+      fTarget = Math.round(fTarget);
+      gsap.set(filmProxy, { x: 0 });
     }
   });
 
-  // Real GSAP Observer for horizontal trackpad wheel gestures
   Observer.create({
-    target: stripStage,
+    target: filmStage,
     type: "wheel",
     onWheel: (self) => {
       if (Math.abs(self.deltaX) > Math.abs(self.deltaY) && Math.abs(self.deltaX) > 2) {
-        targetPos += self.deltaX / (stepW * 0.9);
-        gsap.killTweensOf(stripStage, "data");
-        clearTimeout(stripStage._snapT);
-        stripStage._snapT = setTimeout(() => { targetPos = Math.round(targetPos); }, 140);
+        fTarget += self.deltaX / (fStep * 0.9);
+        clearTimeout(filmStage._t);
+        filmStage._t = setTimeout(() => { fTarget = Math.round(fTarget); }, 130);
       }
     }
   });
 
-  stripCards.forEach((el) => {
+  filmCards.forEach((el) => {
     el.addEventListener("click", (e) => {
-      if (dragMoved) {
+      if (fDragMoved) {
         e.preventDefault();
         return;
       }
       const idx = Number(el.dataset.idx);
-      const curIdx = mod(Math.round(targetPos), totalWorks);
+      const curIdx = mod(Math.round(fTarget), wCount);
       if (idx !== curIdx) {
         e.preventDefault();
         let diff = idx - curIdx;
-        if (diff > totalWorks / 2) diff -= totalWorks;
-        if (diff < -totalWorks / 2) diff += totalWorks;
-        targetPos = Math.round(targetPos) + diff;
+        if (diff > wCount / 2) diff -= wCount;
+        if (diff < -wCount / 2) diff += wCount;
+        fTarget = Math.round(fTarget) + diff;
       }
     });
   });
 
-  $("#strip-prev").addEventListener("click", () => { targetPos = Math.round(targetPos) - 1; });
-  $("#strip-next").addEventListener("click", () => { targetPos = Math.round(targetPos) + 1; });
-
-  // Archive Grid (GSAP Flip)
-  const archiveGrid = $("#archive-grid");
-  archiveGrid.innerHTML = works
-    .map(
-      (w) => `
-      <a class="archive-card" href="${w.href}" target="_blank" rel="noopener" data-cat="${w.cat}">
-        <div class="archive-thumb"><img src="${w.img}" alt="${w.title}"></div>
-        <div class="archive-meta">
-          <div>
-            <strong>${w.title}</strong>
-            <small>${w.sub}</small>
-          </div>
-          <span class="cat-dot">${w.cat}</span>
-        </div>
-      </a>`
-    )
-    .join("");
-
-  const archiveCards = $$(".archive-card", archiveGrid);
-  $("#work-filters").addEventListener("click", (e) => {
-    const btn = e.target.closest(".pill");
-    if (!btn) return;
-    const cat = btn.dataset.wfilter;
-    $$("#work-filters .pill").forEach((b) => b.classList.toggle("is-active", b === btn));
-    runFlipFilter(archiveCards, (c) => cat === "全部" || c.dataset.cat === cat);
-  });
-
-  // === SECTION 03: LUT DEMO LAB (GSAP Draggable Split Comparator + Flip) ===
+  // =========================================================
+  // 3. 调色：前后对比滑杆 + 空 .cube 占位
+  // =========================================================
   const lutStage = $("#lut-stage");
   const lutBefore = $("#lut-before");
   const lutAfter = $("#lut-after");
   const lutTint = $("#lut-tint");
+  const lutLabelR = $("#lut-label-r");
   const lutDivider = $("#lut-divider");
-  const lutChipL = $("#lut-chip-l");
-  const lutChipR = $("#lut-chip-r");
   const lutStills = $("#lut-stills");
-  const lutFilters = $("#lut-filters");
-  const lutGrid = $("#lut-grid");
+  const lutList = $("#lut-list");
 
-  let activeLut = DATA.luts[0];
-  let activeStill = DATA.lutStills[0];
-  let splitPct = 52;
+  let splitPct = 50;
 
-  function applySplit(pct) {
+  function setSplit(pct) {
     splitPct = gsap.utils.clamp(4, 96, pct);
     lutStage.style.setProperty("--split", `${splitPct}%`);
     lutDivider.setAttribute("aria-valuenow", String(Math.round(splitPct)));
-    const w = lutStage.clientWidth || 1;
-    gsap.set(lutDivider, { x: (splitPct / 100) * w });
+    gsap.set(lutDivider, { x: (splitPct / 100) * (lutStage.clientWidth || 1) });
   }
 
   function applyLut(lut) {
-    activeLut = lut;
     lutAfter.style.filter = lut.filter;
     lutTint.style.background = lut.tint;
-    lutChipR.textContent = `${lut.name} · Rec.709`;
-    $("#lut-active-code").textContent = lut.code;
-    $("#lut-active-name").textContent = lut.name;
-    $("#lut-active-pipe").textContent = lut.pipeline;
-    $$(".lut-card", lutGrid).forEach((c) => c.classList.toggle("is-selected", c.dataset.id === lut.id));
-    if (!reduceMotion) {
+    lutLabelR.textContent = lut.name;
+    $$(".lut-item", lutList).forEach((el) => el.classList.toggle("is-active", el.dataset.id === lut.id));
+    if (!reduce) {
       gsap.fromTo(lutAfter, { opacity: 0.72 }, { opacity: 1, duration: 0.28, ease: "power2.out" });
     }
   }
 
-  function applyStill(still) {
-    activeStill = still;
-    lutBefore.src = still.src;
-    lutAfter.src = still.src;
-    lutChipL.textContent = `LOG · ${still.srcSpace}`;
-    $$(".still-btn", lutStills).forEach((b) => b.classList.toggle("is-active", b.dataset.still === still.id));
-  }
-
-  // Render still thumbnails
   lutStills.innerHTML = DATA.lutStills
     .map(
-      (s, i) =>
-        `<button type="button" class="still-btn${i === 0 ? " is-active" : ""}" data-still="${s.id}"><img src="${s.src}" alt=""><span>${s.label}</span></button>`
+      (s, i) => `<button type="button" class="still-btn${i === 0 ? " is-active" : ""}" data-src="${s.src}"><img src="${s.src}" alt=""><span>${s.label}</span></button>`
     )
     .join("");
   lutStills.addEventListener("click", (e) => {
     const btn = e.target.closest(".still-btn");
     if (!btn) return;
-    const s = DATA.lutStills.find((x) => x.id === btn.dataset.still);
-    if (s) applyStill(s);
+    lutBefore.src = btn.dataset.src;
+    lutAfter.src = btn.dataset.src;
+    $$(".still-btn", lutStills).forEach((b) => b.classList.toggle("is-active", b === btn));
   });
 
-  // Render LUT filter pills
-  lutFilters.innerHTML = DATA.lutCategories
-    .map((cat, idx) => {
-      const cnt = cat === "全部" ? DATA.luts.length : DATA.luts.filter((l) => l.cat === cat).length;
-      return `<button type="button" class="pill${idx === 0 ? " is-active" : ""}" data-lcat="${cat}" role="tab" aria-selected="${idx === 0}">${cat} <sup>${cnt}</sup></button>`;
-    })
-    .join("");
-
-  // Render LUT cards
-  lutGrid.innerHTML = DATA.luts
+  lutList.innerHTML = DATA.luts
     .map(
       (l, i) => `
-      <article class="lut-card${i === 0 ? " is-selected" : ""}" data-id="${l.id}" data-cat="${l.cat}">
-        <div class="lut-card-top">
-          <span class="mono-code">${l.code}</span>
-          <span class="lut-pipe">${l.pipeline}</span>
+      <div class="lut-item${i === 0 ? " is-active" : ""}" data-id="${l.id}">
+        <div class="lut-swatch">${l.swatches.map((hex) => `<span style="background:${hex}"></span>`).join("")}</div>
+        <div class="lut-meta">
+          <span>${l.name}</span>
+          <a href="${l.href}" data-empty-lut="${l.href === "#"}">.cube</a>
         </div>
-        <div class="lut-swatches" aria-hidden="true">
-          ${l.swatches.map((hex) => `<span style="background:${hex}"></span>`).join("")}
-        </div>
-        <h3>${l.name}<small>${l.en}</small></h3>
-        <p>${l.note}</p>
-        <div class="lut-actions">
-          <button type="button" class="lut-preview-btn" data-preview="${l.id}">实时预览</button>
-          <a class="lut-dl-btn" href="${l.href}" data-demo-dl="${l.name}">下载 .cube</a>
-        </div>
-      </article>`
+      </div>`
     )
     .join("");
 
-  const lutCards = $$(".lut-card", lutGrid);
-
-  lutFilters.addEventListener("click", (e) => {
-    const btn = e.target.closest(".pill");
-    if (!btn) return;
-    const cat = btn.dataset.lcat;
-    $$(".pill", lutFilters).forEach((b) => {
-      const active = b === btn;
-      b.classList.toggle("is-active", active);
-      b.setAttribute("aria-selected", active);
-    });
-    runFlipFilter(lutCards, (c) => cat === "全部" || c.dataset.cat === cat);
-  });
-
-  lutGrid.addEventListener("click", (e) => {
-    const pBtn = e.target.closest(".lut-preview-btn");
-    if (pBtn) {
-      const lut = DATA.luts.find((x) => x.id === pBtn.dataset.preview);
-      if (lut) {
-        applyLut(lut);
-        showToast(`已切换预览：${lut.name}（${lut.pipeline}）`);
-      }
+  lutList.addEventListener("click", (e) => {
+    const a = e.target.closest("a");
+    if (a && a.getAttribute("href") === "#") {
+      e.preventDefault();
+      e.stopPropagation();
       return;
     }
-    const dl = e.target.closest(".lut-dl-btn");
-    if (dl) {
-      const href = dl.getAttribute("href");
-      if (!href || href === "#") {
-        e.preventDefault();
-        showToast(`「${dl.dataset.demoDl}」为 Demo 空占位，.cube 文件待上传`);
-      }
-    }
+    const item = e.target.closest(".lut-item");
+    if (!item) return;
+    const lut = DATA.luts.find((x) => x.id === item.dataset.id);
+    if (lut) applyLut(lut);
   });
 
-  // Real GSAP Draggable on LUT split comparator divider
-  applyStill(activeStill);
-  applyLut(activeLut);
-  applySplit(52);
+  applyLut(DATA.luts[0]);
+  setSplit(50);
 
   Draggable.create(lutDivider, {
     type: "x",
     bounds: lutStage,
     onDrag() {
-      const w = lutStage.clientWidth || 1;
-      const pct = gsap.utils.clamp(4, 96, (this.x / w) * 100);
+      const pct = gsap.utils.clamp(4, 96, (this.x / (lutStage.clientWidth || 1)) * 100);
       splitPct = pct;
       lutStage.style.setProperty("--split", `${pct}%`);
       lutDivider.setAttribute("aria-valuenow", String(Math.round(pct)));
@@ -714,20 +551,15 @@
   lutStage.addEventListener("click", (e) => {
     if (e.target.closest("#lut-divider")) return;
     const r = lutStage.getBoundingClientRect();
-    const targetPct = gsap.utils.clamp(4, 96, ((e.clientX - r.left) / r.width) * 100);
-    const obj = { p: splitPct };
-    gsap.to(obj, {
-      p: targetPct,
-      duration: reduceMotion ? 0 : 0.32,
-      ease: "power3.out",
-      onUpdate: () => applySplit(obj.p)
-    });
+    const to = gsap.utils.clamp(4, 96, ((e.clientX - r.left) / r.width) * 100);
+    const o = { p: splitPct };
+    gsap.to(o, { p: to, duration: reduce ? 0 : 0.3, ease: "power3.out", onUpdate: () => setSplit(o.p) });
   });
 
   lutDivider.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowLeft") applySplit(splitPct - 4);
-    if (e.key === "ArrowRight") applySplit(splitPct + 4);
+    if (e.key === "ArrowLeft") setSplit(splitPct - 4);
+    if (e.key === "ArrowRight") setSplit(splitPct + 4);
   });
 
-  addEventListener("resize", () => applySplit(splitPct));
+  addEventListener("resize", () => setSplit(splitPct));
 })();
