@@ -1260,95 +1260,15 @@
 
   applyLut(DATA.luts[0], true);
 
-  // === 6. 滑至底部继续上滑返回 YUYE 首页 + Canvas 流云与色桥转场 ===
+  // === 6. 滑至底部继续上滑返回 YUYE 首页 + 纯色块上下 S 曲线转场 ===
   const veil = $("#page-veil");
-  const vc = veil?.querySelector(".veil-breeze");
-  const vctx = vc?.getContext("2d");
-  let vraf = 0;
   const backHome = $("#back-home");
   const homeCue = $("#home-cue");
   const lutsSection = $("#luts");
   const HOME_BASE = "https://kangjs.cc/";
   let leavingHome = false;
 
-  function paintVeil() {
-    if (!veil || !vc || !vctx) return;
-    const w = veil.offsetWidth || innerWidth;
-    const h = veil.offsetHeight || innerHeight;
-    const dpr = Math.min(devicePixelRatio || 1, 1.35);
-    const tw = Math.round(w * dpr);
-    const th = Math.round(h * dpr);
-    if (vc.width !== tw || vc.height !== th) { vc.width = tw; vc.height = th; }
-    vctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    vctx.clearRect(0, 0, w, h);
-    const t = (Date.now() % 60000) / 1000;
-    const mobile = w < 700;
-    const u = Math.min(w, h);
-    const crest = (X) => h * 0.50 + u * (0.10 * Math.sin(t * 0.55 + (X / w) * 2.2) - 0.34 * (X / w - 0.5));
-    const hues = ["#7569ff", "#3a86ff", "#45d4ff"];
-    for (let k = 0; k < 3; k++) {
-      const b = k / 2;
-      const dy = (b - 0.5) * u * 0.18;
-      const hue = hues[k];
-      const g = vctx.createLinearGradient(0, 0, w, 0);
-      g.addColorStop(0, hue + "00");
-      g.addColorStop(0.5 + 0.18 * Math.sin(t * 0.6 + b * 4.2), hue + "a6");
-      g.addColorStop(1, hue + "00");
-      vctx.strokeStyle = g;
-      for (let j = 0; j < 2; j++) {
-        vctx.globalAlpha = mobile ? 0.07 : 0.055;
-        vctx.lineWidth = u * (0.024 + 0.042 * j);
-        vctx.beginPath();
-        for (let i = -1; i <= 48; i++) {
-          const X = (w * i) / 47;
-          vctx.lineTo(X, crest(X) + dy * (0.75 + 0.2 * Math.cos(i / 12 + t * 0.45)) + u * 0.022 * Math.sin(i / 14 + t * 0.65 + b * 3.8));
-        }
-        vctx.stroke();
-      }
-    }
-    const step = mobile ? 20 : 24;
-    const row = mobile ? 22 : 26;
-    const letters = "010110Y0U101E01";
-    const flow = t * 14;
-    vctx.font = (mobile ? "10" : "11.5") + "px ui-monospace,Menlo,monospace";
-    vctx.textAlign = "center";
-    vctx.textBaseline = "middle";
-    vctx.fillStyle = "#cfefff";
-    for (let i = -1; i < w / step + 1; i++) {
-      const X = i * step + (flow % step);
-      const f = X / w;
-      const edgeX = Math.sin(Math.min(1, Math.max(0, f)) * Math.PI);
-      if (edgeX < 0.06) continue;
-      const base = crest(X);
-      const shift = 0.12 * (base - crest(0));
-      for (let j = -Math.ceil((u * 0.12) / row); j < h / row + Math.ceil((u * 0.12) / row); j++) {
-        const Y = j * row + shift;
-        const fade = Math.exp(-(((Y - base) / (u * 0.095)) ** 2));
-        if (fade < 0.12) continue;
-        const seed = (i - Math.floor(flow / step)) * 79 + j * 409;
-        const strength = fade * edgeX * (0.20 + 0.12 * Math.sin(seed + t * 1.4));
-        if (strength < 0.04) continue;
-        vctx.globalAlpha = Math.min(0.30, strength);
-        vctx.fillText(letters[Math.abs(seed + Math.floor(t * 0.42 + f * 3)) % letters.length], X, Y);
-      }
-    }
-    vctx.globalAlpha = 1;
-  }
-  function startBreeze() {
-    if (vraf || !vctx || reduce) return;
-    const loop = () => { paintVeil(); vraf = requestAnimationFrame(loop); };
-    paintVeil();
-    vraf = requestAnimationFrame(loop);
-  }
-  function stopBreeze() {
-    if (vraf) { cancelAnimationFrame(vraf); vraf = 0; }
-    if (vctx && vc) {
-      vctx.setTransform(1, 0, 0, 1, 0, 0);
-      vctx.clearRect(0, 0, vc.width, vc.height);
-    }
-  }
   function resetVeil() {
-    stopBreeze();
     root.classList.remove("from-home");
     veil?.classList.remove("is-active", "incoming", "outgoing");
     $("main")?.classList.remove("is-veil-out");
@@ -1359,7 +1279,6 @@
       if (out) location.assign(url);
       return;
     }
-    startBreeze();
     veil.classList.remove("incoming", "outgoing");
     veil.classList.add("is-active", out ? "outgoing" : "incoming");
     if (out) $("main")?.classList.add("is-veil-out");
@@ -1373,12 +1292,18 @@
   }
 
   if (root.classList.contains("from-home")) {
-    startBreeze();
+    const hash = location.hash;
     const clean = new URL(location.href);
     clean.searchParams.delete("from");
     clean.searchParams.delete("homeMode");
     history.replaceState(null, "", clean.pathname + clean.search + clean.hash);
-    requestAnimationFrame(() => glide(false));
+    requestAnimationFrame(() => {
+      if (hash && /^#[a-zA-Z0-9_-]+$/.test(hash)) {
+        const target = document.querySelector(hash);
+        if (target) target.scrollIntoView({ behavior: "instant" });
+      }
+      glide(false);
+    });
   }
   addEventListener('pageshow',e=>{
    if(e.persisted){leavingHome=false;resetVeil();setPullUI(0)}

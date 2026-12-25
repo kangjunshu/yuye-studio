@@ -631,47 +631,23 @@ footer{position:relative;padding:36px 0 56px;gap:24px;border-top:1px solid var(-
   @keyframes home-cue-float{0%,100%{transform:translateY(2.5px)}50%{transform:translateY(-2.5px)}}
 }
 
-/* Canvas 流云与色桥转场（进入主站 / 从主站到达） */
-
+/* 纯色块上下 S 曲线转场（进入主站 / 从主站到达） */
 #page-veil{
- position:fixed;inset:-24% 0;z-index:999;pointer-events:none;visibility:hidden;overflow:hidden;
- background:
-  radial-gradient(ellipse 86% 52% at 24% 70%,#1b4b99 0%,transparent 66%),
-  radial-gradient(ellipse 82% 50% at 78% 30%,#1478a8 0%,transparent 62%),
-  #0b1628;
- -webkit-mask-image:linear-gradient(transparent 0%,rgba(0,0,0,.32) 14%,#000 30%,#000 72%,rgba(0,0,0,.32) 88%,transparent 100%);
- mask-image:linear-gradient(transparent 0%,rgba(0,0,0,.32) 14%,#000 30%,#000 72%,rgba(0,0,0,.32) 88%,transparent 100%)
+ position:fixed;inset:0;z-index:999;pointer-events:none;visibility:hidden;
+ background:#0a0c10;will-change:transform
 }
 #page-veil.is-active,html.from-home #page-veil{visibility:visible;pointer-events:auto}
-#page-veil::before,#page-veil::after{content:"";position:absolute;inset:0}
-#page-veil::before{
- display:none;
- background:
-  radial-gradient(ellipse 66% 24% at 54% 48%,#b4ecff8a 0%,transparent 74%),
-  radial-gradient(ellipse 70% 34% at 74% 42%,#3abce899 0%,transparent 70%),
-  radial-gradient(ellipse 64% 36% at 30% 56%,#477ff0a6 0%,transparent 72%),
-  radial-gradient(ellipse 54% 30% at 20% 40%,#7c72f26b 0%,transparent 70%);
- filter:blur(28px);
- animation:prism-drift 3.4s ease-in-out infinite alternate;
- animation-delay:var(--prism-time,0s)
-}
-#page-veil.is-active::before,html.from-home #page-veil::before{display:block}
-#page-veil::after{background:radial-gradient(ellipse 72% 38% at 50% 50%,#e6f5ff1a 0%,transparent 76%)}
-#page-veil .veil-breeze{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:2}
-#page-veil.outgoing{animation:veil-cover .78s cubic-bezier(.32,.72,0,1) both}
-#page-veil.incoming{animation:veil-reveal .86s cubic-bezier(.22,1,.36,1) both}
-main.is-veil-out{transform:translate3d(0,-16px,0) scale(.992);opacity:.78;transition:transform .72s cubic-bezier(.32,.72,0,1),opacity .62s ease}
+#page-veil.outgoing{animation:veil-cover .62s cubic-bezier(.76,0,.24,1) both}
+#page-veil.incoming{animation:veil-reveal .68s cubic-bezier(.76,0,.24,1) both}
+main.is-veil-out{transform:translate3d(0,-18px,0);opacity:.72;transition:transform .62s cubic-bezier(.76,0,.24,1),opacity .52s ease}
 @keyframes veil-cover{
- 0%{transform:translate3d(0,96%,0);opacity:0}
- 38%{opacity:1}
- 100%{transform:translate3d(0,0,0);opacity:1}
+ from{transform:translate3d(0,100%,0)}
+ to{transform:translate3d(0,0,0)}
 }
 @keyframes veil-reveal{
- 0%{transform:translate3d(0,0,0);opacity:1}
- 18%{transform:translate3d(0,-3%,0);opacity:1}
- 100%{transform:translate3d(0,-96%,0);opacity:0}
+ from{transform:translate3d(0,0,0)}
+ to{transform:translate3d(0,-100%,0)}
 }
-@keyframes prism-drift{from{transform:translate3d(-6%,7%,0) scale(1.16)}to{transform:translate3d(9%,-8%,0) scale(1.30)}}
 @media(prefers-reduced-motion:reduce){#page-veil{display:none}}
 
 @media(min-width:701px){
