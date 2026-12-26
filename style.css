@@ -53,11 +53,9 @@ img{display:block;max-width:100%}
 /* === 1:1 复刻首页顶栏、蓝点 YUYE 字标、2 层渐进毛玻璃与全屏弹窗 === */
 header{position:fixed;top:0;left:0;right:0;z-index:20;padding:16px 0;isolation:isolate;background:none}
 .nav-blur{
-  position:absolute;inset:0 0 -14px 0;z-index:-1;pointer-events:none;opacity:0;
+  position:absolute;inset:0 0 -14px 0;z-index:-1;pointer-events:none;opacity:1;
   background:linear-gradient(to bottom,color-mix(in srgb,var(--paper) 18%,transparent) 0%,transparent 100%);
-  transition:opacity .35s ease;
 }
-.scrolled .nav-blur{opacity:1}
 .nav-blur i{position:absolute;inset:0;pointer-events:none;display:block}
 .nav-blur i:nth-child(1){
   z-index:1;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px);
