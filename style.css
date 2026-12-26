@@ -1,4 +1,5 @@
 /* Alibaba PuHuiTi 3.0, local page glyph subsets. Source: www.alibabafonts.com */
+@font-face{font-family:PuHui;src:url("fonts/puhui-300.woff2") format("woff2");font-weight:300;font-display:swap}
 @font-face{font-family:PuHui;src:url("fonts/puhui-400.woff2") format("woff2");font-weight:400;font-display:swap}
 @font-face{font-family:PuHui;src:url("fonts/puhui-500.woff2") format("woff2");font-weight:500;font-display:swap}
 @font-face{font-family:PuHui;src:url("fonts/puhui-600.woff2") format("woff2");font-weight:600;font-display:swap}
@@ -225,6 +226,7 @@ body:not(.gear-active) .gear-controls{
   mask-image:linear-gradient(90deg,transparent 0%,#000 18%,#000 82%,transparent 100%);
 }
 .gear-tab{
+  font-weight:300;
   position:absolute;top:50%;left:50%;
   width:72px;height:34px;margin:-17px 0 0 -36px;
   display:grid;place-items:center;border-radius:999px;
@@ -232,7 +234,7 @@ body:not(.gear-active) .gear-controls{
   will-change:transform,opacity;transition:color .22s;
 }
 .gear-tab:hover{color:var(--ink)}
-.gear-tab.is-active{color:var(--ink);font-weight:500}
+.gear-tab.is-active{color:var(--ink);font-weight:400}
 .view-toggle{
   width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;
   background:color-mix(in srgb,var(--surface) 62%,transparent);
@@ -357,8 +359,8 @@ body:not(.gear-active) .gear-controls{
   position:relative;z-index:8;text-align:center;padding:0 24px;min-height:58px;
   display:grid;align-content:start;justify-items:center;gap:4px;margin-top:2px;
 }
-.gear-caption h1{font-size:clamp(24px,2.7vw,34px);font-weight:600;line-height:1.25;letter-spacing:-.01em}
-.gear-caption p{font-size:13.5px;color:var(--muted);line-height:1.45}
+.gear-caption h1{font-size:clamp(24px,2.7vw,34px);font-weight:400;line-height:1.25;letter-spacing:-.01em}
+.gear-caption p{font-weight:300;font-size:13.5px;color:var(--muted);line-height:1.45}
 
 /* macOS Dock 放大式缩略条 */
 .gear-dock-wrap{position:relative;z-index:5;width:100%;margin-top:10px;display:flex;justify-content:center;padding:0 20px}
@@ -442,7 +444,7 @@ h2 i{
 }
 .film-caption{position:relative;z-index:4;text-align:center;padding:18px 24px 0}
 .film-caption a{display:inline-grid;gap:4px}
-.film-caption strong{font-size:20px;font-weight:500;letter-spacing:.01em}
+.film-caption strong{font-size:20px;font-weight:400;letter-spacing:.01em}
 .film-caption span{font-size:13.5px;color:var(--muted)}
 
 /* === 调色：无图、无色块 · 长虹玻璃光学棱镜 + MorphSVG 曲线 + 纯单色列表 === */
@@ -609,7 +611,7 @@ h2 i{
   transition:opacity .25s,transform .25s;
 }
 .lut-card.is-active .lut-dot{opacity:.92;transform:scale(1)}
-.lut-card-name{font-size:15.5px;font-weight:500;color:var(--muted);transition:color .22s}
+.lut-card-name{font-size:15.5px;font-weight:400;color:var(--muted);transition:color .22s}
 .lut-card.is-active .lut-card-name,.lut-card:hover .lut-card-name{color:var(--ink)}
 .lut-cube-tag{
   position:absolute;top:11px;right:11px;
