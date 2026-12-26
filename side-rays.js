@@ -24,7 +24,6 @@ uniform float uSharpness;
 uniform float uFalloff;
 uniform float uGlow;
 uniform float uSaturation;
-uniform float uDust;
 uniform float uOpacity;
 uniform float uReveal;
 uniform float uLight;
@@ -59,21 +58,6 @@ float shafts(float u, float t, float seed, float aa) {
   return mix(0.05, 1.0, s);
 }
 
-float motes(vec2 p, float cell, float t, float seed) {
-  p += vec2(t * 0.021, -t * 0.013) + seed * 7.31;
-  vec2 grid = p / cell;
-  vec2 id = floor(grid);
-  vec2 f = grid - id;
-  float h = hash(id + seed);
-  if (h > 0.5) return 0.0;
-  vec2 center = 0.25 + 0.5 * vec2(hash(id + 1.7 + seed), hash(id + 3.1 + seed));
-  center += 0.1 * vec2(sin(t * 0.7 + h * 31.0), cos(t * 0.6 + h * 23.0));
-  float size = mix(0.035, 0.09, hash(id + 5.3 + seed));
-  float edge = length(fwidth(grid)) * 0.7;
-  float twinkle = 0.55 + 0.45 * sin(t * 1.9 + h * 41.0);
-  return (1.0 - smoothstep(size - edge, size + edge, length(f - center))) * twinkle;
-}
-
 void main() {
   float aspect = uResolution.x / uResolution.y;
   vec2 q = (gl_FragCoord.xy - 0.5 * uResolution) / uResolution.y;
@@ -97,10 +81,6 @@ void main() {
   vec3 glowColor = mix(uColorA, uColorB, uBlend);
   vec3 light = (uColorA * lightA * (1.0 - uBlend) + uColorB * lightB * uBlend) * 2.0 * reach;
   light += glowColor * uGlow * exp(-pow(r / 0.4, 2.0));
-  if (uDust > 0.0) {
-    float sparkle = motes(q, 0.06, t, 0.0) + 0.7 * motes(q, 0.038, t * 0.8, 9.0);
-    light += mix(glowColor, vec3(1.0), 0.6) * sparkle * (lightA + lightB) * reach * uDust * 2.5;
-  }
   light *= uIntensity * (1.0 - smoothstep(uReveal * 2.6 - 0.45, uReveal * 2.6, r)) * smoothstep(0.0, 0.35, uReveal);
   float gray = dot(light, vec3(0.2126, 0.7152, 0.0722));
   light = max(mix(vec3(gray), light, uSaturation), 0.0);
@@ -274,7 +254,6 @@ void main() {
       const blend = 0.58;
       const intensity = (lightMode ? 1.05 : 1.42) * 0.75;
       const opacity = lightMode ? 0.34 : 0.84;
-      const dust = lightMode ? 0 : 0.16;
       const mouseInfluence = 0.34;
 
       if (!reduced) time += dt * speed;
@@ -317,7 +296,6 @@ void main() {
       gl.uniform1f(u.uFalloff, falloff);
       gl.uniform1f(u.uGlow, glow);
       gl.uniform1f(u.uSaturation, saturation);
-      gl.uniform1f(u.uDust, dust);
       gl.uniform1f(u.uOpacity, opacity);
       gl.uniform1f(u.uReveal, 1 - Math.pow(1 - reveal, 3));
       gl.uniform1f(u.uLight, lightMode ? 1 : 0);
