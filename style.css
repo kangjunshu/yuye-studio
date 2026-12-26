@@ -1,4 +1,8 @@
-@font-face{font-family:DM;src:url(assets/fonts/dm-sans.woff);font-display:swap}
+/* Alibaba PuHuiTi 3.0, local page glyph subsets. Source: www.alibabafonts.com */
+@font-face{font-family:PuHui;src:url("fonts/puhui-400.woff2") format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:PuHui;src:url("fonts/puhui-500.woff2") format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:PuHui;src:url("fonts/puhui-600.woff2") format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:PuHui;src:url("fonts/puhui-700.woff2") format("woff2");font-weight:700;font-display:swap}
 @font-face{font-family:Tall;src:url(assets/fonts/tall.woff);font-display:swap}
 
 :root{
@@ -34,7 +38,7 @@ html.no-snap{scroll-snap-type:none}
 html::-webkit-scrollbar{display:none}
 #gear,#works,#luts{min-height:100svh;scroll-snap-align:start;scroll-snap-stop:always}
 body{
-  font:400 16px/1.75 DM,var(--cjk);
+  font:400 16px/1.75 PuHui,var(--cjk);
   color:var(--ink);
   background:var(--paper);
   overflow-x:clip;
@@ -72,7 +76,7 @@ nav,nav > a,nav > button,.panel-bar,.panel-bar button,footer,footer a,#links a{d
 nav{gap:10px}
 nav > a{font-size:14px;padding:5px 14px;border-radius:24px}
 nav > a:first-child{
-  position:relative;font-family:Tall,DM,sans-serif;font-size:29px;font-weight:400;
+  position:relative;font-family:Tall,PuHui,sans-serif;font-size:29px;font-weight:400;
   letter-spacing:-.024em;line-height:1;gap:10px;margin-right:21px;padding-left:0;
 }
 nav > a:first-child:after{
@@ -123,7 +127,7 @@ html:has(dialog[open]){overflow:hidden}
 #links,#search{padding-top:clamp(42px,10vh,145px)}
 #links a.is-active{color:var(--accent)}
 #links a{
-  justify-content:space-between;font-family:DM,var(--cjk);font-weight:500;
+  justify-content:space-between;font-family:PuHui,var(--cjk);font-weight:500;
   font-size:clamp(27px,4.3vh,51px);line-height:1.5;padding:1.25vh 0;
   animation:showPanel .3s ease both;animation-delay:calc(.06s + var(--i,0)*36ms);
 }
@@ -131,7 +135,7 @@ dialog.closing #links a,dialog.closing :is(#search input,#results a){
   animation:hidePanel .19s ease both;animation-delay:calc((5 - var(--i,0))*21ms);
 }
 input{
-  border-bottom:1px solid var(--line);width:100%;font-family:DM,var(--cjk);
+  border-bottom:1px solid var(--line);width:100%;font-family:PuHui,var(--cjk);
   font-size:clamp(23px,3vw,34px);padding:12px 0 20px;outline:none!important;cursor:text;
 }
 input:focus{border-color:var(--muted)}
@@ -382,7 +386,7 @@ body:not(.gear-active) .gear-controls{
 /* === 板块标题（沿用首页 h2 字体与蓝点） === */
 .section{position:relative;padding:clamp(92px,12vw,148px) 0;border-top:1px solid var(--line)}
 .sec-head{margin-bottom:40px}
-h2{display:flex;align-items:baseline;font-family:DM,var(--cjk);font-weight:500;font-size:clamp(26px,2.8vw,32px);line-height:1.4}
+h2{display:flex;align-items:baseline;font-family:PuHui,var(--cjk);font-weight:500;font-size:clamp(26px,2.8vw,32px);line-height:1.4}
 h2 i{
   display:inline-block;vertical-align:top;width:.21em;height:.21em;border-radius:50%;
   background:var(--blue);box-shadow:0 0 .35em #2196f366;margin:.18em 0 0 .22em;
