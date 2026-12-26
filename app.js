@@ -306,6 +306,7 @@
     let stageCX = 0, stageCY = 0;
     let ax = 0.5, ay = 0.5, tx = 0.5, ty = 0.5;
     let visible = true;
+    let ringAlpha = 1;
 
     ScrollTrigger.create({
       trigger: "#gear",
@@ -374,25 +375,29 @@
       ctx.fillStyle = wash;
       ctx.fillRect(0, 0, w, h);
 
-      // 三段呼吸光弧（最初的非完整流光圆环）
-      ctx.save();
-      const baseAngle = t * 0.32;
-      for (let k = 0; k < 3; k++) {
-        const a = baseAngle + k * (Math.PI * 2 / 3);
-        const arcG = ctx.createLinearGradient(
-          cx + Math.cos(a - 0.9) * rad, cy + Math.sin(a - 0.9) * rad,
-          cx + Math.cos(a + 0.9) * rad, cy + Math.sin(a + 0.9) * rad
-        );
-        arcG.addColorStop(0, `rgba(${r},${g},${b},0)`);
-        arcG.addColorStop(0.5, `rgba(${r},${g},${b},${dark ? 0.42 + spinEnergy * 0.2 : 0.32})`);
-        arcG.addColorStop(1, `rgba(${r},${g},${b},0)`);
-        ctx.strokeStyle = arcG;
-        ctx.lineWidth = k === 0 ? 1.8 : 1.1;
-        ctx.beginPath();
-        ctx.arc(cx, cy, rad * (1 + k * 0.08), a - 0.95, a + 0.95);
-        ctx.stroke();
+      // 三段呼吸光弧（集中阵列视图时平滑隐去，仅保留环境光晕）
+      const gridMode = showroomEl?.classList.contains("is-grid");
+      ringAlpha += ((gridMode ? 0 : 1) - ringAlpha) * 0.14;
+      if (ringAlpha > 0.005) {
+        ctx.save();
+        const baseAngle = t * 0.32;
+        for (let k = 0; k < 3; k++) {
+          const a = baseAngle + k * (Math.PI * 2 / 3);
+          const arcG = ctx.createLinearGradient(
+            cx + Math.cos(a - 0.9) * rad, cy + Math.sin(a - 0.9) * rad,
+            cx + Math.cos(a + 0.9) * rad, cy + Math.sin(a + 0.9) * rad
+          );
+          arcG.addColorStop(0, `rgba(${r},${g},${b},0)`);
+          arcG.addColorStop(0.5, `rgba(${r},${g},${b},${(dark ? 0.42 + spinEnergy * 0.2 : 0.32) * ringAlpha})`);
+          arcG.addColorStop(1, `rgba(${r},${g},${b},0)`);
+          ctx.strokeStyle = arcG;
+          ctx.lineWidth = k === 0 ? 1.8 : 1.1;
+          ctx.beginPath();
+          ctx.arc(cx, cy, rad * (1 + k * 0.08), a - 0.95, a + 0.95);
+          ctx.stroke();
+        }
+        ctx.restore();
       }
-      ctx.restore();
     });
   }
   initAura();
