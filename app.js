@@ -20,6 +20,7 @@
   function setMode(dark) {
     root.dataset.mode = dark ? "dark" : "light";
     modeBtn.setAttribute("aria-label", dark ? "浅色模式" : "深色模式");
+    window.yuyeSideRays?.setLightMode(!dark);
     try { localStorage.yuyeStudioMode = root.dataset.mode; } catch {}
   }
   setMode(isDark());
@@ -293,6 +294,8 @@
     "充电": [238, 178, 86]
   };
   let targetRGB = CAT_COLORS["影像"].slice();
+  window.yuyeSideRays?.setColorRGB(targetRGB);
+  window.yuyeSideRays?.setLightMode(!isDark());
   let curRGB = targetRGB.slice();
   let spinEnergy = 0;
 
@@ -604,6 +607,7 @@
     activeCat = cat;
     catItems = DATA.gear.filter((g) => g.cat === cat);
     targetRGB = (CAT_COLORS[cat] || CAT_COLORS["影像"]).slice();
+    window.yuyeSideRays?.setColorRGB(targetRGB);
     spinEnergy = 0.85;
     gPos = initialIdx;
     gTarget = initialIdx;
