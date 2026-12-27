@@ -41,7 +41,7 @@
   });
 
   const navLinks = $$("#links a");
-  ["gear", "works", "luts"].forEach((id) => {
+  ["gear", "works", "editions", "luts"].forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
     ScrollTrigger.create({
@@ -883,7 +883,7 @@
     .map(
       (w, i) => `
       <a class="film-card" href="${w.href}" target="_blank" rel="noopener" data-idx="${i}">
-        <img src="${w.img}" alt="${w.title}" draggable="false">
+        <img src="${w.img}" alt="${w.title}" draggable="false">${w.cat === "短片" ? '<i aria-hidden="true" class="play-glass"></i>' : ''}
       </a>`
     )
     .join("");
