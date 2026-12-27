@@ -7,7 +7,7 @@
   <link rel="icon" href="assets/media/yuye.jpeg">
   <script>try{var m=localStorage.yuyeStudioMode;if(m==='light'||m==='dark')document.documentElement.dataset.mode=m}catch{}</script>
   <script>try{var sp=new URLSearchParams(location.search);if(sp.get('from')==='home'){document.documentElement.classList.add('from-home');var hm=sp.get('homeMode');if(hm==='light'||hm==='dark')sessionStorage.yuyeHomeMode=hm}}catch{}</script>
-  <link rel="stylesheet" href="style.css?v=studio62">
+  <link rel="stylesheet" href="style.css?v=studio64">
 </head>
 <body>
   <svg id="vaso-defs" aria-hidden="true" focusable="false" width="0" height="0" style="position:fixed;top:0;left:0;pointer-events:none">
@@ -85,7 +85,10 @@
       </div>
     </section>
 
-    <yuye-editions id="editions"></yuye-editions>
+    <section id="editions" class="section works" aria-label="设计">
+      <div class="sec-head"><h2>设计<i aria-hidden="true"></i></h2></div>
+      <yuye-editions stage></yuye-editions>
+    </section>
     <!-- 调色：无图、无色块 · 长虹玻璃光学棱镜 + GSAP MorphSVG/DrawSVG 实时曲线 -->
     <section id="luts" class="section luts">
       <div class="luts-main">
@@ -179,5 +182,5 @@
   <script src="data.js?v=v10"></script>
   <script src="side-rays.js?v=v22"></script>
   <script src="app.js?v=v62"></script>
-<script defer src="https://kangjs.cc/editions.js?v=62"></script></body>
+<script defer src="https://kangjs.cc/editions.js?v=64"></script></body>
 </html>
