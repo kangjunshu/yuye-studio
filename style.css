@@ -743,3 +743,7 @@ main.is-veil-out{transform:translate3d(0,-18px,0);opacity:.72;transition:transfo
 
 /* Include the archive in the studio's mandatory scroll sequence. */
 #editions{scroll-snap-align:center;scroll-snap-stop:always;scroll-margin:0}
+
+/* Supplementary local glyphs for published text */
+@font-face{font-family:PuHui;font-weight:400;font-display:swap;unicode-range:U+4E2A,U+4F20,U+5143,U+518C,U+520A,U+5267,U+56ED,U+57F9,U+5899,U+5BA3,U+62DB,U+6559,U+6587,U+65E6,U+6625,U+6821,U+6842,U+68A6,U+6C47,U+6F14,U+6F6E,U+7248,U+793E,U+7F51,U+7FA4,U+80B2,U+8425,U+8BAD,U+8BC6,U+8FD0,U+968F,U+96EA;src:url(fonts/style-400-ext.woff2) format("woff2")}
+@font-face{font-family:PuHui;font-weight:500;font-display:swap;unicode-range:U+4E2A,U+4F20,U+5143,U+518C,U+520A,U+5267,U+56ED,U+57F9,U+5899,U+5BA3,U+62DB,U+6559,U+6587,U+65E6,U+6625,U+6821,U+6842,U+68A6,U+6C47,U+6F14,U+6F6E,U+7248,U+793E,U+7F51,U+7FA4,U+80B2,U+8425,U+8BAD,U+8BC6,U+8FD0,U+968F,U+96EA;src:url(fonts/style-500-ext.woff2) format("woff2")}
