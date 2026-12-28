@@ -639,8 +639,8 @@
         (item, i) => `
         <figure class="gear-slide" data-idx="${i}" data-id="${item.id}">
           <div class="gear-float">
-            <img class="hero-img" src="${item.id==="magic5pro"?"assets/gear/phone-pair.webp":item.img}" alt="${item.alt}" draggable="false">
-            <img class="gear-reflect" src="${item.id==="magic5pro"?"assets/gear/phone-pair.webp":item.img}" alt="" aria-hidden="true" draggable="false">
+            <img class="hero-img" src="${item.img}" alt="${item.alt}" draggable="false">
+            <img class="gear-reflect" src="${item.img}" alt="" aria-hidden="true" draggable="false">
           </div>
           <figcaption class="grid-label">${item.name}</figcaption>
         </figure>`
@@ -667,7 +667,7 @@
       .map(
         (item, i) => `
         <button type="button" class="dock-item${i === initialIdx ? " is-active" : ""}" data-idx="${i}" role="tab" aria-label="${item.name}" title="${item.name}">
-          <img src="${item.id==="magic5pro"?"assets/gear/phone-pair.webp":item.img}" alt="" draggable="false">
+          <img src="${item.img}" alt="" draggable="false">
         </button>`
       )
       .join("");

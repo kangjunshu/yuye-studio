@@ -231,7 +231,7 @@ window.YUYE_STUDIO = {
       "name": "荣耀 Magic5 Pro",
       "sub": "智能手机",
       "alt": "荣耀 Magic5 Pro（智能手机）透明底商品图",
-      "img": "assets/gear/34_magic5pro.webp?v=v11"
+      "img": "assets/gear/magic5-back.webp"
     },
     {
       "n": 26,
