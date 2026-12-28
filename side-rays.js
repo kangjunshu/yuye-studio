@@ -185,7 +185,7 @@ void main() {
       antialias: false,
       depth: false,
       stencil: false,
-      powerPreference: "high-performance",
+      powerPreference: "low-power",
     });
     const shader = gl ? link(gl) : null;
     if (!gl || !shader) return;
@@ -233,8 +233,14 @@ void main() {
       return wrapAngle(Math.atan2(y - sy, x - sx) - -2.48);
     }
 
+    let busy=true;
     function render(now) {
       raf = 0;
+      if (lost || !visible || !pageVisible) return;
+      if (!resizePending && !reduced && now-last < (busy || reveal<1 ? 15 : 32)) {
+        raf=requestAnimationFrame(render);
+        return;
+      }
       if (resizePending) {
         resizePending = false;
         applyResize();
@@ -312,12 +318,14 @@ void main() {
         Math.abs(target.colorA[0] - curA[0]) > 1e-3 ||
         Math.abs(target.colorB[2] - curB[2]) > 1e-3;
 
+      busy=settling;
       if ((!reduced || reveal < 1 || settling) && visible && pageVisible) {
         raf = requestAnimationFrame(render);
       }
     }
 
     function wake() {
+      busy=true;
       if (raf || lost || !visible || !pageVisible) return;
       last = performance.now();
       raf = requestAnimationFrame(render);

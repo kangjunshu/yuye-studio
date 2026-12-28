@@ -766,3 +766,11 @@ main.is-veil-out{transform:translate3d(0,-18px,0);opacity:.72;transition:transfo
 /* Supplementary local glyphs for published text */
 @font-face{font-family:PuHui;font-weight:400;font-display:swap;unicode-range:U+4E2A,U+4F20,U+5143,U+518C,U+520A,U+5267,U+56ED,U+57F9,U+5899,U+5BA3,U+62DB,U+6559,U+6587,U+65E6,U+6625,U+6821,U+6842,U+68A6,U+6C47,U+6F14,U+6F6E,U+7248,U+793E,U+7F51,U+7FA4,U+80B2,U+8425,U+8BAD,U+8BC6,U+8FD0,U+968F,U+96EA;src:url(fonts/style-400-ext.woff2) format("woff2")}
 @font-face{font-family:PuHui;font-weight:500;font-display:swap;unicode-range:U+4E2A,U+4F20,U+5143,U+518C,U+520A,U+5267,U+56ED,U+57F9,U+5899,U+5BA3,U+62DB,U+6559,U+6587,U+65E6,U+6625,U+6821,U+6842,U+68A6,U+6C47,U+6F14,U+6F6E,U+7248,U+793E,U+7F51,U+7FA4,U+80B2,U+8425,U+8BAD,U+8BC6,U+8FD0,U+968F,U+96EA;src:url(fonts/style-500-ext.woff2) format("woff2")}
+.showroom:not(.is-grid) .gear-slide[data-id="coman-kx3535"] .gear-float{left:10.6%}
+.gear-slide[data-id="hisense-g7pro"] .gear-float::after{
+ content:"";position:absolute;z-index:3;pointer-events:none;
+ inset:26.75% 20.5% 40.05%;
+ background:linear-gradient(155deg,transparent 35%,#608fc489 50%,transparent 60%),
+ radial-gradient(ellipse 85% 70% at 25% 110%,#091332 52%,#5197c7 59%,#86e4fa 61%,transparent 63%),
+ radial-gradient(ellipse 110% 90% at 85% -30%,#24367d 56%,#7996dc 72%,#ecdffa 74%,transparent 76%),#0e2153;
+}

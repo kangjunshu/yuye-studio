@@ -352,14 +352,20 @@
       });
     }
 
+    let elapsed=0;
     gsap.ticker.add((_, deltaMS) => {
       if (!visible || document.hidden) return;
-      const dt = Math.min(0.05, deltaMS / 1000);
+      elapsed+=deltaMS;
+      const active=spinEnergy>.001||Math.abs(tx-ax)+Math.abs(ty-ay)>.001||curRGB.some((c,i)=>Math.abs(c-targetRGB[i])>.5);
+      if(elapsed<(active?15:32))return;
+      const dt = Math.min(0.05, elapsed / 1000);
+      elapsed=0;
+      const frames=dt*60;
       t += dt;
-      ax += (tx - ax) * 0.045;
-      ay += (ty - ay) * 0.045;
+      ax += (tx - ax) * (1-Math.pow(.955,frames));
+      ay += (ty - ay) * (1-Math.pow(.955,frames));
       spinEnergy *= Math.exp(-dt * 4);
-      for (let i = 0; i < 3; i++) curRGB[i] += (targetRGB[i] - curRGB[i]) * 0.06;
+      for (let i = 0; i < 3; i++) curRGB[i] += (targetRGB[i] - curRGB[i]) * (1-Math.pow(.94,frames));
       const [r, g, b] = curRGB.map(Math.round);
       const dark = isDark();
       const isMob = w < 700;
@@ -380,7 +386,7 @@
 
       // 三段呼吸光弧（集中阵列视图时平滑隐去，仅保留环境光晕）
       const gridMode = showroomEl?.classList.contains("is-grid");
-      ringAlpha += ((gridMode ? 0 : 1) - ringAlpha) * 0.14;
+      ringAlpha += ((gridMode ? 0 : 1) - ringAlpha) * (1-Math.pow(.86,frames));
       if (ringAlpha > 0.005) {
         ctx.save();
         const baseAngle = t * 0.32;
@@ -620,8 +626,8 @@
         (item, i) => `
         <figure class="gear-slide" data-idx="${i}" data-id="${item.id}">
           <div class="gear-float">
-            <img class="hero-img" src="${item.img}" alt="${item.alt}" draggable="false">
-            <img class="gear-reflect" src="${item.img}" alt="" aria-hidden="true" draggable="false">
+            <img class="hero-img" src="${item.id==="magic5pro"?"assets/gear/phone-pair.webp":item.img}" alt="${item.alt}" draggable="false">
+            <img class="gear-reflect" src="${item.id==="magic5pro"?"assets/gear/phone-pair.webp":item.img}" alt="" aria-hidden="true" draggable="false">
           </div>
           <figcaption class="grid-label">${item.name}</figcaption>
         </figure>`
@@ -648,7 +654,7 @@
       .map(
         (item, i) => `
         <button type="button" class="dock-item${i === initialIdx ? " is-active" : ""}" data-idx="${i}" role="tab" aria-label="${item.name}" title="${item.name}">
-          <img src="${item.img}" alt="" draggable="false">
+          <img src="${item.id==="magic5pro"?"assets/gear/phone-pair.webp":item.img}" alt="" draggable="false">
         </button>`
       )
       .join("");
