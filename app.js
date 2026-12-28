@@ -357,7 +357,7 @@
       if (!visible || document.hidden) return;
       elapsed+=deltaMS;
       const active=spinEnergy>.001||Math.abs(tx-ax)+Math.abs(ty-ay)>.001||curRGB.some((c,i)=>Math.abs(c-targetRGB[i])>.5);
-      if(elapsed<(active?15:32))return;
+      if(!active && !gDragging && gPos===gTarget && elapsed<32)return;
       const dt = Math.min(0.05, elapsed / 1000);
       elapsed=0;
       const frames=dt*60;
@@ -478,8 +478,13 @@
     });
     const activeDock = dockBtns[idx];
     if (activeDock) {
-      const left = activeDock.offsetLeft - gearDock.clientWidth / 2 + activeDock.offsetWidth / 2;
-      gearDock.scrollTo({ left, behavior: reduce ? "auto" : "smooth" });
+      requestAnimationFrame(() => {
+        if (dockBtns[gActiveIdx] !== activeDock || !activeDock.isConnected) return;
+        const width=gearDock.clientWidth;
+        if (gearDock.scrollWidth<=width) return;
+        const left=activeDock.offsetLeft-width/2+activeDock.offsetWidth/2;
+        gearDock.scrollTo({left,behavior:reduce?"auto":"smooth"});
+      });
     }
     if (activeBreath) { activeBreath.kill(); activeBreath = null; }
     if (!reduce && !isGrid && floatEls[idx]) {
@@ -487,28 +492,30 @@
     }
   }
 
-  function renderGearFrame(force = false) {
+  function renderGearFrame(force = false, deltaMS=1000/60) {
     if (isGrid) return;
     const count = slideEls.length;
     if (!count) return;
     const prev = gPos;
+    const stepFrames = Math.min(2, Math.max(.2, deltaMS * .06));
+    if(gDragging || gPos!==gTarget) window.yuyeSideRays?.followMotion?.();
     if (!gDragging) {
       if (gPos !== gTarget) {
-        gPos += (gTarget - gPos) * (reduce ? 1 : 0.12);
+        gPos += (gTarget - gPos) * (reduce ? 1 : 1 - Math.pow(.88,stepFrames));
         if (Math.abs(gTarget - gPos) < 0.0008) gPos = gTarget;
       }
     }
-    const moved = Math.abs(gPos - prev) > 0.0001;
+    const moved = gPos !== prev;
     if (!force && !moved && !gDirty && !gDragging && gActiveIdx !== -1) return;
     gDirty = false;
-    spinEnergy = Math.min(1.5, Math.max(spinEnergy, Math.abs(gPos - prev) * 14));
+    spinEnergy = Math.min(1.5, Math.max(spinEnergy, Math.abs(gPos - prev) * 14 / stepFrames));
     const idx = count < 4 ? Math.max(0, Math.min(count - 1, Math.round(gPos))) : mod(Math.round(gPos), count);
 
     for (let i = 0; i < count; i++) {
       const el = slideEls[i];
       const d = shortestDelta(i, gPos, count);
       const absD = Math.abs(d);
-      if (absD > 2.45) { el.style.visibility = "hidden"; continue; }
+      if (absD > 2.45) { if(el.style.visibility!=="hidden") el.style.visibility = "hidden"; continue; }
       el.style.visibility = "visible";
       const focus = Math.exp(-(absD * absD) * 1.65);
       const tx = d * gStepX;
@@ -534,9 +541,15 @@
         ? "none"
         : (blur > 0.2 ? `brightness(${bright.toFixed(2)}) blur(${blur.toFixed(1)}px)` : `brightness(${bright.toFixed(2)})`);
     }
+    if (idx !== gActiveIdx) {
+      for(const side of [-3,3]){
+        const next=slideEls[mod(idx+side,count)]?.querySelector(".hero-img");
+        if(next?.decode) next.decode().catch(()=>{});
+      }
+    }
     setActiveGearUI(idx);
   }
-  gsap.ticker.add(() => renderGearFrame(false));
+  gsap.ticker.add((_,ms) => renderGearFrame(false,ms));
 
   // macOS Dock 放大动效
   if (!reduce && finePointer) {
@@ -812,6 +825,7 @@
   });
 
   function stepGear(dir) {
+    window.yuyeSideRays?.followMotion?.();
     if (isGrid) return;
     const count = catItems.length;
     gTarget = count < 4 ? Math.max(0, Math.min(count - 1, Math.round(gTarget) + dir)) : Math.round(gTarget) + dir;

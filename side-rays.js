@@ -159,9 +159,13 @@ void main() {
   let curA = toColors(targetRGB).colorA.slice();
   let curB = toColors(targetRGB).colorB.slice();
   let lightMode = document.documentElement.dataset.mode === "light";
-  let wakeFn = null;
+  let wakeFn = null, motionUntil=0;
 
   const api = {
+    followMotion() {
+      motionUntil=performance.now()+200;
+      wakeFn?.();
+    },
     setColorRGB(rgb) {
       if (!Array.isArray(rgb) || rgb.length < 3) return;
       targetRGB = rgb.slice(0, 3);
@@ -237,7 +241,7 @@ void main() {
     function render(now) {
       raf = 0;
       if (lost || !visible || !pageVisible) return;
-      if (!resizePending && !reduced && now-last < (busy || reveal<1 ? 15 : 32)) {
+      if (!resizePending && !reduced && now>motionUntil && !busy && reveal>=1 && now-last<32) {
         raf=requestAnimationFrame(render);
         return;
       }
