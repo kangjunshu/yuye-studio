@@ -774,3 +774,37 @@ main.is-veil-out{transform:translate3d(0,-18px,0);opacity:.72;transition:transfo
  radial-gradient(ellipse 85% 70% at 25% 110%,#091332 52%,#5197c7 59%,#86e4fa 61%,transparent 63%),
  radial-gradient(ellipse 110% 90% at 85% -30%,#24367d 56%,#7996dc 72%,#ecdffa 74%,transparent 76%),#0e2153;
 }
+
+/* Per-device optical scale & centering normalization (uses standalone scale/top/left so GSAP float transform stays intact) */
+/* 影像 */
+.gear-slide[data-id="s5m2"] .gear-float{scale:1.15}
+.gear-slide:is([data-id="sigma1628"],[data-id="rc2"],[data-id="sonyw210"],[data-id="sidande36w"]) .gear-float{scale:1.10}
+.gear-slide[data-id="ulanzi-c10"] .gear-float{scale:1.08}
+.gear-slide[data-id="meike35"] .gear-float{scale:1.05}
+.gear-slide[data-id="pocket4pro"] .gear-float{scale:0.94}
+/* 音频 */
+.gear-slide[data-id="momentum4"] .gear-float{scale:1.12}
+.gear-slide[data-id="micmini2s"] .gear-float{scale:1.10}
+.gear-slide[data-id="freeclip2"] .gear-float{scale:1.08}
+/* 数码 */
+.gear-slide[data-id="hisense-g7pro"] .gear-float{scale:1.16}
+.gear-slide:is([data-id="mbp14"],[data-id="magicpad2"]) .gear-float{scale:1.14}
+.gear-slide:is([data-id="iphone17pro"],[data-id="hp-cp5225"]) .gear-float{scale:1.12}
+.gear-slide[data-id="epson-l805"] .gear-float{scale:1.10;left:1.8%;top:-1%}
+.gear-slide[data-id="mchose"] .gear-float{scale:1.10}
+.gear-slide:is([data-id="watch11"],[data-id="magic-tp"]) .gear-float{scale:1.06}
+.gear-slide[data-id="dock10"] .gear-float{top:-2%}
+.gear-slide[data-id="magic5pro"] .gear-float{scale:0.86}
+/* 存储 */
+.gear-slide[data-id="seagate500"] .gear-float{scale:1.08}
+/* 出行 */
+.gear-slide[data-id="mmax110p"] .gear-float{scale:1.04;top:-2%}
+.gear-slide[data-id="f2z110max"] .gear-float{scale:1.16;top:-1.5%}
+.gear-slide[data-id="fz160"] .gear-float{scale:1.16;top:-2%}
+/* 充电 */
+.gear-slide[data-id="xiaomi140w"] .gear-float{scale:1.10}
+.gear-slide[data-id="anker140w"] .gear-float{scale:1.06}
+.gear-slide[data-id="cuktech-fan"] .gear-float{scale:0.95;top:1%}
+.gear-slide[data-id="apple67w"] .gear-float{scale:0.94}
+.gear-slide[data-id="apple-dynamic60w"] .gear-float{top:-1.5%}
+.gear-slide[data-id="cuktech25se"] .gear-float{scale:0.92;top:-3.5%}
